@@ -2,17 +2,17 @@
 const K = window.Kabely, $ = i => document.getElementById(i), F = K.fmt, num = K.num, draw3 = window.kresba;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-const VER = '0.1.0';
+const VER = '0.2.0';
 const FS = ['16', '25', '35', '50', '70', '95', '120', '150', '185', '240'], FN = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const base = s => s?.sys === 'dc' ? K.DEFAULT_DC : K.DEFAULT;
-const clean = s => { const D = base(s), dc = D.sys === 'dc', o = { ...D }; if (s && typeof s === 'object') for (const k in o) if (typeof s[k] === 'string') o[k] = s[k]; if (!K.FAMILIES[o.fam] || !!K.FAMILIES[o.fam].dc !== dc) o.fam = D.fam; if (!K.METHODS[o.met] || (dc && (o.met === 'A2' || o.met === 'B2'))) o.met = D.met; o.oth = '0'; o.lay = '1'; if (dc && s.fam && typeof s.gap !== 'string') o.gap = 'pair';   // kabely uložené před verzí 8.1 zůstávají, jak byly
+const clean = s => { const D = base(s), dc = D.sys === 'dc', o = { ...D }; if (s && typeof s === 'object') for (const k in o) if (typeof s[k] === 'string') o[k] = s[k]; if (!K.FAMILIES[o.fam] || !!K.FAMILIES[o.fam].dc !== dc) o.fam = D.fam; if (!K.METHODS[o.met] || (dc && (o.met === 'A2' || o.met === 'B2'))) o.met = D.met; o.oth = '0'; o.lay = '1'; if (dc && s.fam && typeof s.gap !== 'string') o.gap = 'pair'; if (s?.fam && typeof s.char !== 'string') o.char = 'C';   // kabely uložené před verzí 8.1 zůstávají, jak byly
   const list = { ...(dc ? {} : { U: ['230', '400', '690', '800'] }), sys: ['ac', 'dc'], gap: dc ? ['each', 'pair'] : [''], by: ['P', 'I'], view: ['', 'P', 'I'], form: ['3', '3+', '4', '5', '1'], rho: ['0.7', '1', '1.5', '2', '2.5', '3', ...(dc ? ['z'] : [])], tw: ['auto', ...K.TRAYW.map(String)], n: ['auto', ...Array.from({ length: 20 }, (_, i) => String(i + 1))], prot: dc ? ['auto', 'gBat', 'dcb'] : ['auto', 'mcb', 'mccb', 'gG'], char: ['B', 'C', 'D'], src: dc ? ['none', 'ik'] : ['none', 'ik', 'vl', ...Object.keys(K.TRAFO)], fm: ['al', 'cu'], fs: FS, fn: FN };
   for (const k in list) if (!list[k].includes(o[k])) o[k] = D[k];
   return o; };
 const many = (n, a, b, c) => n + ' ' + (n === 1 ? a : n > 1 && n < 5 ? b : c);
 const ICO = { ok: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="m5.6 10.3 3 3 5.8-6.2" fill="none" stroke="var(--bg)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>', bad: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="m6.8 6.8 6.4 6.4m0-6.4-6.4 6.4" stroke="var(--bg)" stroke-width="2.4" stroke-linecap="round"/></svg>', opt: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.2 10h7.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>', inf: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M10 5.2v6M10 14.4v.2" stroke="var(--bg)" stroke-width="2.6" stroke-linecap="round"/></svg>' };
 /* ruční volby, které má jinak vybrat výpočet; po změně zadání se vracejí na automatiku */
-const AUTO = { prot: 'auto', In: '', char: 'C', ii: '', td: '' }, PICK = { n: 'auto', pin: '' };
+const AUTO = { prot: 'auto', In: '', char: 'B', ii: '', td: '' }, PICK = { n: 'auto', pin: '' };
 let editing = mem.get('kabely.edit') || null;   // rozpracovaná úprava přežije obnovení stránky i s ručními volbami
 const spDef0 = met => ({ D2: '125', D1: '250', U: '2', C: '2' })[met] || 'v';
 let other = mem.get('kabely.druhe'); if (other?.s && !other.e) other.s = { ...clean(other.s), ...AUTO, ...PICK, src: 'none', ik: '' };
@@ -101,9 +101,9 @@ function syncForm() {
   $('demo').hidden = !!editing || JSON.stringify(st) !== JSON.stringify({ ...base(st), I: st.I });
   $('edit').hidden = !editing; if (editing) { const x = rows.find(q => q.id === editing); $('edit').innerHTML = `Upravujete kabel <b>${esc(x?.name || '…')}</b>. <button class="link" type="button" id="stopE">Ukončit úpravy</button>`; $('stopE').onclick = () => { editing = null; update(); focusR(); }; }
 }
-/* co závisí na zátěži, trase a kabelu: změna zadání = znovu vybrat; opravy délky, úbytku a teplot nic neruší */
+/* co závisí na zátěži, trase a kabelu: změna zadání = znovu vybrat; opravy délky, úbytku a teplot nic neruší, charakteristika jističe zůstává vždy */
 function relax(k) {
-  const o = hold ? {} : ['U', 'P', 'I'].includes(k) ? { ...AUTO, ...PICK } : ['met', 'mat', 'iso', 'form', 'pen', 'fam', 'gap'].includes(k) ? PICK : {};
+  const o = hold ? {} : ['U', 'P', 'I'].includes(k) ? { ...AUTO, char: st.char, ...PICK } : ['met', 'mat', 'iso', 'form', 'pen', 'fam', 'gap'].includes(k) ? PICK : {};
   const old = {}; for (const i in o) if (st[i] !== o[i]) { old[i] = st[i]; st[i] = o[i]; }
   if (!Object.keys(old).length) return;
   const a = Object.keys(old).some(i => i in AUTO), b = Object.keys(old).some(i => i in PICK);
@@ -214,7 +214,7 @@ function variants() {
 let vs = [];
 function render() {
   const r = last, bad = !!r.err; $('alt').hidden = true; for (const i of ['facts', 'ckBox', 'varBox', 'd1', 'save', 'copy']) $(i).hidden = bad; $('fix').hidden = true; 
-  const hand = [st.prot !== 'auto' ? PROT[st.prot] : '', num(st.In) > 0 ? `jištění ${st.In} A` : '', !isDC() && st.char !== 'C' && (bad || r.prot.type === 'mcb') ? `charakteristika ${st.char}` : '', !bad && r.src && r.prot.ii && num(st.ii) > 0 ? `Ii ${st.ii} × Ir` : '', !bad && r.src && r.prot.ii && num(st.td) > 0 ? `zpoždění ${st.td} s` : '', st.n !== 'auto' ? grp(num(st.n)) : '', !bad && r.pinned ? `průřez ${F(num(st.pin), 1)} mm²` : ''].filter(Boolean);
+  const hand = [st.prot !== 'auto' ? PROT[st.prot] : '', num(st.In) > 0 ? `jištění ${st.In} A` : '', !isDC() && st.char !== 'B' && (bad || r.prot.type === 'mcb') ? `charakteristika ${st.char}` : '', !bad && r.src && r.prot.ii && num(st.ii) > 0 ? `Ii ${st.ii} × Ir` : '', !bad && r.src && r.prot.ii && num(st.td) > 0 ? `zpoždění ${st.td} s` : '', st.n !== 'auto' ? grp(num(st.n)) : '', !bad && r.pinned ? `průřez ${F(num(st.pin), 1)} mm²` : ''].filter(Boolean);
   $('man').hidden = !hand.length; $('manT').textContent = `Ručně zvoleno: ${hand.join(', ')}.`;
   if (bad) { $('pill').className = 'pill wait'; const no = r.at === 'met' ? 'Nepodporovaná kombinace' : r.at && String(st[r.at === 'Udc' ? 'U' : r.at] ?? '').trim() !== '' ? 'Neplatné zadání' : 'Neúplné zadání'; $('pill').innerHTML = ICO.inf + no; $('name').textContent = r.err; $('name').className = 'msg'; $('desc').textContent = 'Výsledek se zobrazí po úpravě zadání.'; $('dSt').textContent = no; $('dSt').style.color = 'var(--wait)'; $('dNm').textContent = r.err; if (r.at) { $('fix').hidden = false; const multi = r.at === 'met' && parts().s; $('fix').textContent = multi ? 'Použít vícežilový kabel' : 'Upravit zadání'; $('fix').onclick = () => { if (multi) { const q = parts(); st.fam = famKey(q.m, q.i, false); update(); return focusR(); } const e = $(r.at === 'met' ? 'met-' + st.met : r.at); const d = e.closest('details'); if (d) d.open = true; e.focus(); }; } return; }
   const x = r.pick, skip = !r.src, tr = r.src?.Sn ? r.src.Sn * 1000 / (Math.sqrt(3) * (r.one ? 400 : r.U)) : 0, slim = !!r.fit && !r.fit.ok, low = tr > 0 && r.IB > tr, part = x.ok && r.src && x.checks.some(c => c.info);
@@ -286,7 +286,7 @@ function update() {
   const d = v => F(v, v < 1 ? 3 : v < 10 ? 2 : 1).replace(/\s/g, '');
   if (!last.err) { if (st.by === 'P') st.I = d(last.IB); else st.P = d(last.PkW); } else if (last.at === st.by) st.view = st.by;
   if (st.pin && !last.err && !last.pinned) { toast(`Průřez ${F(num(st.pin), 1)} mm² v tomto provedení a uložení není k dispozici.`); st.pin = ''; last = K.solve(st); }
-  if (hold && st.prot === 'auto' && !st.In && !st.ii && !st.td && st.char === 'C' && st.n === 'auto' && !st.pin) hold = false;
+  if (hold && st.prot === 'auto' && !st.In && !st.ii && !st.td && st.n === 'auto' && !st.pin) hold = false;
   syncForm(); render(); picture(); mem.set('kabely.draft', st); mem.set('kabely.edit', editing);
 }
 let tt; function toast(t, b, fn) { clearTimeout(tt); if (!t) { $('toast').innerHTML = ''; return; } $('toast').innerHTML = `<span>${esc(t)}</span>${b ? `<button type="button">${esc(b)}</button>` : ''}`; if (b) $('toast').querySelector('button').onclick = () => { $('toast').innerHTML = ''; fn(); }; tt = setTimeout(() => { $('toast').innerHTML = ''; }, b ? 8000 : 3500); }
