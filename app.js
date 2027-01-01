@@ -2,7 +2,7 @@
 const K = window.Kabely, $ = i => document.getElementById(i), F = K.fmt, num = K.num, draw3 = window.kresba;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-const VER = '0.2.0';
+const VER = '0.2.1';
 const FS = ['16', '25', '35', '50', '70', '95', '120', '150', '185', '240'], FN = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const base = s => s?.sys === 'dc' ? K.DEFAULT_DC : K.DEFAULT;
 const clean = s => { const D = base(s), dc = D.sys === 'dc', o = { ...D }; if (s && typeof s === 'object') for (const k in o) if (typeof s[k] === 'string') o[k] = s[k]; if (!K.FAMILIES[o.fam] || !!K.FAMILIES[o.fam].dc !== dc) o.fam = D.fam; if (!K.METHODS[o.met] || (dc && (o.met === 'A2' || o.met === 'B2'))) o.met = D.met; o.oth = '0'; o.lay = '1'; if (dc && s.fam && typeof s.gap !== 'string') o.gap = 'pair'; if (s?.fam && typeof s.char !== 'string') o.char = 'C';   // kabely uložené před verzí 8.1 zůstávají, jak byly
@@ -35,7 +35,7 @@ const opts = (el, list, v) => { el.innerHTML = list.map(([a, b]) => `<option val
 const TILE = { D2: 'Přímo v zemi', D1: 'V chráničce v zemi', E: 'Děrovaný žlab', L: 'Kabelový žebřík', U: 'Neděrovaný žlab', C: 'Na stěně', B2: 'V trubce nebo kanálu' };
 const place = m => TILE[m] || K.METHODS[m].name;   // způsob A2 se už nenabízí, dříve uložené kabely se ale spočítají
 const tile = (k, dc) => draw3({ W: 120, H: 80, met: k, sp: Object.keys(K.METHODS[k].sp)[0], n: 1, oth: 0, D: 40, form: dc ? '1' : '4', single: dc, dc, each: dc && isEach(), mat: 'Cu', S: 50, Spe: 50, mini: 1 });
-$('tiles').innerHTML = Object.entries(TILE).map(([k, t]) => `<label class="${K.METHODS[k].env === 'soil' ? 'out' : ''}"><input type="radio" id="met-${k}" name="met" data-k="met" value="${k}"><span><svg viewBox="0 0 120 80" aria-hidden="true">${tile(k, false)}</svg>${t}</span></label>`).join('');
+$('tiles').innerHTML = Object.entries(TILE).map(([k, t]) => `<label class="${K.METHODS[k].env === 'soil' ? 'out' : ''}"><input type="radio" id="met-${k}" name="met" data-k="met" value="${k}"><span><svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${tile(k, false)}</svg>${t}</span></label>`).join('');
 let tiled = 'false';
 opts($('fs'), FS.map(x => [x, x + ' mm²']), st.fs); opts($('fn'), FN.map(x => [x, x + ' ×']), st.fn);
 const isTr = v => !!K.TRAFO[v] || v === 'vl';
