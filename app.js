@@ -2,7 +2,7 @@
 const K = window.Kabely, $ = i => document.getElementById(i), F = K.fmt, num = K.num, draw3 = window.kresba;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-const VER = '8.2';
+const VER = '0.1.0';
 const FS = ['16', '25', '35', '50', '70', '95', '120', '150', '185', '240'], FN = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const base = s => s?.sys === 'dc' ? K.DEFAULT_DC : K.DEFAULT;
 const clean = s => { const D = base(s), dc = D.sys === 'dc', o = { ...D }; if (s && typeof s === 'object') for (const k in o) if (typeof s[k] === 'string') o[k] = s[k]; if (!K.FAMILIES[o.fam] || !!K.FAMILIES[o.fam].dc !== dc) o.fam = D.fam; if (!K.METHODS[o.met] || (dc && (o.met === 'A2' || o.met === 'B2'))) o.met = D.met; o.oth = '0'; o.lay = '1'; if (dc && s.fam && typeof s.gap !== 'string') o.gap = 'pair';   // kabely uložené před verzí 8.1 zůstávají, jak byly
