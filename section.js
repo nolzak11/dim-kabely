@@ -74,7 +74,7 @@ function section(o) {
     }
     if (show > 1) s += line(`M${f(rx[1] + 24)} ${f(base - step)}V${f(base)}m-5 0h10M${f(rx[1] + 19)} ${f(base - step)}h10`) + text(rx[1] + 33, base - step / 2 + 5, wide ? 'nejméně 300 mm' : '300 mm', 'start');
     if (T > show) s += text(16, H - 12, `nakresleno ${show} z ${T} pater`, 'start');
-    return { svg: s + dimX(x0, x1, base + 24, width + ' mm'), H };
+    return { svg: s + (o.width ? dimX(x0, x1, base + 24, width + ' mm') : ''), H };
   }
 
   /* stěna, trubka a kanál; víc kabelů vedle sebe se kreslí při pohledu podél stěny, aby se vešly na šířku */
@@ -106,7 +106,7 @@ function section(o) {
   if (a2) s += box(cx - R - 34, 0, 2 * R + 68, H, 'var(--sa)') + box(cx - R - 48, 0, 14, H, 'var(--wl)') + box(cx + R + 34, 0, 14, H, 'var(--wl)');
   else s += brick(xw - 54, 0, 54, H) + `<path d="M${f(xw)} 0V${H}M${f(xw - 54)} 0V${H}" stroke="var(--ed)" stroke-width="1.6"/><path d="M${f(xw)} ${f(cy - R - 12)}H${f(cx)}a${f(R + 12)} ${f(R + 12)} 0 0 1 0 ${f(2 * R + 24)}H${f(xw)}" fill="none" stroke="var(--st2)" stroke-width="6"/>`;
   s += el(cx, cy, R + 8, 'var(--st)') + el(cx, cy, R, 'var(--bg)') + all.map(([a, b, k]) => cable(cx + (a - mx) * d, cy + drop - (b - my) * d, d / 2, k)).join('');
-  const tx = (a2 ? cx + R + 48 : cx + R) + 26; s += text(tx, cy - 4, 'trubka uvnitř', 'start') + text(tx, cy + 14, `aspoň ${o.tube || 16} mm`, 'start');
+  const tx = (a2 ? cx + R + 48 : cx + R) + 26; if (o.tube) s += text(tx, cy - 4, 'trubka uvnitř', 'start') + text(tx, cy + 14, `aspoň ${o.tube} mm`, 'start');
   return { svg: s, H };
 }
 root.rez = section;
