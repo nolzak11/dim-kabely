@@ -1,185 +1,145 @@
 <!DOCTYPE html>
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kalkulačka kabelů NN</title>
-<meta name="claude:search" content="Kalkulačka pro návrh kabelů nízkého napětí podle ČSN, střídavé i stejnosměrné (baterie a střídač). Vlevo se odpoví na pár otázek o zátěži, trase a kabelu, vpravo se hned ukáže doporučený kabel s prostorovou kresbou uložení ve výkopu, na lávce nebo na stěně. Ověří zatížitelnost, úbytek napětí, zkrat a vypnutí poruchy, nabídne varianty a uloží kabely do listiny s exportem do Excelu. Dimenzování kabelů, výpočet průřezu.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<meta name="claude:search" content="Kalkulačka pro návrh kabelů nízkého napětí podle ČSN, střídavé i stejnosměrné (baterie a střídač). Vlevo je zadání zátěže, uložení a kabelu, vpravo hned doporučený kabel, jednopólové schéma a řez uložením ve výkopu, ve žlabu nebo na stěně. Ověří zatížitelnost, úbytek napětí, zkrat a vypnutí poruchy, nabídne varianty a uloží kabely do seznamu se schématem a exportem do Excelu. Dimenzování kabelů, výpočet průřezu.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#15171b);--pane:light-dark(#f2f5f8,#1b1e24);--ink:light-dark(#15191f,#f0f2f5);--mut:light-dark(#57606b,#a4adb8);--line:light-dark(#d5dbe2,#363c46);--fld:light-dark(#fff,#1e2229);--blue:light-dark(#2459d6,#86aaff);--tint:light-dark(#e9f0ff,#202c47);--head:light-dark(#e4e9ef,#262b34);--row:light-dark(#f4f7ff,#1a2030);--ok:light-dark(#0b7a43,#58d296);--okb:light-dark(#d9f3e4,#133526);--bad:light-dark(#c0281c,#ff9186);--badb:light-dark(#fde5e2,#43201d);--wait:light-dark(#8a5a00,#f0bd5c);--waitb:light-dark(#fdf0d2,#3a2d12);
---sky:light-dark(#cfe6f7,#1a2b40);--room:light-dark(#e6e4df,#26282d);--grass:light-dark(#7fb069,#3f6b3a);--soil:light-dark(#96694a,#5f4230);--soil2:light-dark(#83593d,#503727);--soil3:light-dark(#6e4931,#432d20);--pit:light-dark(#5b3b27,#33221a);--pit2:light-dark(#704a32,#402b20);--sand:light-dark(#e6cb98,#a88d61);--steel:light-dark(#c3cad1,#7d868f);--steel2:light-dark(#a4adb6,#5f6871);--steel3:light-dark(#7e8891,#aab3bc);--hole:light-dark(#8f99a3,#3b4249);--wall:light-dark(#f6f4ef,#3a3d44);--wall2:light-dark(#c9c4b9,#54575e);--wool:light-dark(#f3d98b,#8b7740);--wool2:light-dark(#dcb95a,#6f5d2e)}
+:root{color-scheme:light dark;--hd:light-dark(#1c2430,#0d1015);--hdt:light-dark(#b4bdca,#a3adbb);--bg:light-dark(#fff,#1a1e25);--pane:light-dark(#f5f7f9,#15181e);--ink:light-dark(#18202b,#eef1f5);--mut:light-dark(#536072,#a1acba);--line:light-dark(#d5dbe3,#333a46);--fl:light-dark(#a9b4c2,#4d5868);--fld:light-dark(#fff,#20252e);--blue:light-dark(#2458d8,#7fa9ff);--tint:light-dark(#e6edfd,#25324d);--ok:light-dark(#0b7a45,#6fdca0);--okb:light-dark(#dcf4e6,#173a28);--bar:light-dark(#1f9d5f,#46c483);--bad:light-dark(#b8301a,#ff9a85);--badb:light-dark(#fde5e0,#45211b);--badbar:light-dark(#dd4327,#ff6d52);--wait:light-dark(#855500,#f0bd5c);--waitb:light-dark(#fdf0d2,#3a2d12);
+--cv:light-dark(#eef2f7,#232a34);--so:light-dark(#a98260,#5e4735);--so2:light-dark(#8d6848,#4a3728);--so3:light-dark(#83603f,#453323);--bf:light-dark(#c3a07c,#77593f);--sa:light-dark(#ecd7a6,#a88d5e);--gr:light-dark(#6aa84f,#4f8a3c);--ed:light-dark(#5b4631,#c9b79f);--du:light-dark(#f3e9e4,#2c2321);--wl:light-dark(#d3cdc2,#59554e);--st:light-dark(#8795a5,#a3afbd);--st2:light-dark(#6d7a89,#7c8897);--st3:light-dark(#a9b4c1,#5d6875);
+--sky:#cfe6f7;--room:#e6e4df;--grass:#7fb069;--soil:#96694a;--soil2:#83593d;--soil3:#6e4931;--pit:#5b3b27;--pit2:#704a32;--sand:#e6cb98;--steel:#c3cad1;--steel2:#a4adb6;--steel3:#7e8891;--hole:#8f99a3;--wall:#f6f4ef;--wall2:#c9c4b9;--wool:#f3d98b;--wool2:#dcb95a;--rh:26px;--fs:13.5px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p,dl,dd{margin:0}h2{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
-button,input,select{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
-.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.b{min-height:46px;padding:9px 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--fld);font-weight:600}
-.b:hover{border-color:var(--ink)}.b.go{background:light-dark(#2459d6,#2f64e4);border-color:transparent;color:#fff}.b.go:hover{background:#1a47b3}.b.sm{min-height:40px;padding:6px 12px;font-size:15px}.b:disabled{opacity:.45;cursor:default}
-.link{text-align:left;background:none;border:0;padding:0;min-height:32px;color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#toast{pointer-events:none}#toast button{pointer-events:auto}@media(min-width:700px){#toast{left:24px!important;right:auto!important;bottom:24px!important;margin:0!important;max-width:min(452px,calc(42vw - 48px))!important}}</style></head><body>
-<style>
-.top{position:sticky;top:0;z-index:6;height:60px;display:flex;align-items:center;gap:6px 20px;padding-inline:max(16px,2vw);background:var(--bg);border-bottom:1px solid var(--line)}
-.top h1{font-size:18px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
-.tabs{display:flex;gap:4px;height:100%}.tabs a{display:flex;align-items:center;gap:7px;padding:0 12px;color:var(--mut);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;border-top:3px solid transparent}
-.tabs a[aria-current]{color:var(--ink);border-bottom-color:var(--blue)}
-.tabs b{font-size:13px;min-width:22px;padding:1px 6px;border-radius:99px;background:var(--pane);text-align:center}
-.top .link{margin-left:auto}
-#calc{display:grid;grid-template-columns:clamp(320px,42vw,500px) minmax(0,1fr);min-height:calc(100% - 60px)}
-form{padding:28px clamp(16px,2.4vw,36px) 60px;display:grid;gap:36px;align-content:start}
-section.q{display:grid;gap:14px}
-.f{display:grid;gap:5px;align-content:end}.f>span,.lab{font-weight:600;font-size:15px}
-.f small,.hint{font-size:14px;color:var(--mut);line-height:1.4}
-.in{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--fld);height:48px}
-.in:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
-.in input{flex:1;width:100%;height:100%;border:0;background:none;padding:0 0 0 14px;font-size:18px;font-weight:600;outline:0}.in i{font-style:normal;color:var(--mut);padding:0 14px 0 8px;white-space:nowrap}
-.in input::placeholder{font-weight:400;font-size:16px;color:var(--mut)}
-.in.err{border-color:var(--bad)}.emsg{color:var(--bad);font-size:14px;font-weight:600}
-select{width:100%;height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--fld);padding:0 12px;font-weight:500}
-.tri{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr) minmax(0,5fr);gap:8px}.tri select{padding-inline:9px 2px}#checks{margin-top:6px}.ck summary{padding-block:5px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.pw .seg{height:48px;padding:3px}.pw .seg span{min-height:40px}.pn{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px}.pw{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:10px;align-items:end}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;background:var(--pane);border-radius:12px;border:1px solid var(--line)}
-.seg label{position:relative;text-align:center}.seg input,.tiles input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.seg span{height:100%;display:grid;align-content:center;min-height:42px;border-radius:8px;padding:3px 4px;font-weight:600;line-height:1.15;font-size:15px}.seg.quad{grid-auto-flow:row;grid-template-columns:1fr 1fr}.seg small{font-weight:400;font-size:13px;color:var(--mut)}
-.seg input:checked+span{background:var(--fld);box-shadow:0 0 0 1.5px var(--blue);color:var(--blue)}.seg input:focus-visible+span,.tiles input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.tiles label{position:relative}.tiles span{display:grid;gap:6px;height:100%;align-content:start;font-size:14px;font-weight:500;line-height:1.2;padding-bottom:2px}
-.tiles svg{display:block;width:100%;aspect-ratio:3/2;border-radius:10px;background:var(--room);border:1px solid var(--line)}.tiles .out svg{background:var(--sky)}
-.tiles input:checked+span{color:var(--blue);font-weight:700}.tiles input:checked+span svg{box-shadow:0 0 0 3px var(--blue);border-color:transparent}
-details.more{border:1px solid var(--line);border-radius:12px}details.more>summary{list-style:none;cursor:pointer;padding:11px 14px;display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:0 10px;align-items:center;font-weight:600;border-radius:12px}
-summary::-webkit-details-marker{display:none}details.more>summary::after{content:"";width:9px;height:9px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-3px,-3px);grid-row:1/3;grid-column:2;justify-self:center}details.more[open]>summary::after{transform:rotate(225deg) translate(-3px,-3px)}
-details.more>summary small{font-weight:400;font-size:14px;color:var(--mut)}details.more>div{padding:6px 14px 16px;display:grid;gap:16px}
-.demo{padding:11px 14px;background:var(--tint);border-radius:12px;font-size:15px}
-</style>
-<style>
-/* Panel zadání: každá sekce je samostatná karta, rozklikávací řádky jsou podbarvené a mají popisek Upravit */
-#form{padding:14px clamp(12px,1.4vw,20px) 40px;gap:12px;background:var(--pane);border-right:1px solid var(--line)}
-#form section.q{gap:10px;padding:0 14px 12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:clip}
-#form h2{margin:0 -14px;padding:8px 14px;font-size:16px;background:var(--head);border-bottom:1px solid var(--line)}
-#form .f{gap:3px}#form .f>span{font-size:14px}#form .hint,#form .emsg{font-size:13px}
-#form .in,#form select{height:38px;border-radius:8px}#form .in input{font-size:16px;padding-left:11px}#form .in input::placeholder{font-size:15px}#form .in i{padding-right:11px;font-size:15px}#form select{font-size:15px;padding-inline:8px 4px}
-#form .seg{padding:3px;gap:3px;border-radius:9px}#form .seg span{min-height:32px;border-radius:6px;padding-block:2px;font-size:14px}#form .seg small{font-size:12px}
-#form .pw{grid-template-columns:minmax(0,1fr) 112px}#form .pw .seg{height:38px;padding:2px}
-#form label[for=len]{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px}#form label[for=len] .emsg{grid-column:1/-1}
-#form .tiles{gap:8px}#form .tiles span{gap:4px;font-size:13px}#form .tiles svg{aspect-ratio:12/7;border-radius:8px}#form .tiles input:checked+span svg{box-shadow:0 0 0 2px var(--blue)}
-details.more>summary{grid-template-columns:minmax(0,1fr) auto 18px}
-details.more>summary::before{content:"Upravit";grid-row:1/3;grid-column:2;font-size:14px;font-weight:600;color:var(--blue)}#d1>summary::before{content:"Zobrazit"}details.more[open]>summary::before{content:"Skrýt"}
-details.more>summary::after{grid-column:3;border-color:var(--blue)}details.more>summary:hover::before{text-decoration:underline;text-underline-offset:3px}
-#form details.more{margin-inline:-14px;border-width:1px 0 0;border-radius:0}#form details.more:last-child{margin-bottom:-12px}#form details.more+details.more{margin-top:-10px}#form h2+details.more{margin-top:-10px;border-top:0}
-#form details.more>summary{padding:7px 14px;border-radius:0;font-size:15px;line-height:1.3;background:var(--row)}#form details.more>summary small{font-size:13px}#form details.more>summary:hover{background:var(--tint)}#form details.more>summary:focus-visible{outline-offset:-3px}
-#form details.more[open]>summary{border-bottom:1px solid var(--line)}#form details.more>div{padding:10px 14px 14px;gap:10px}
-@media(pointer:coarse){#form .in,#form select,#form .pw .seg{height:44px}#form .seg span{min-height:38px}#form details.more>summary{min-height:48px}}
-@media(max-width:1100px){#form #segSrc span{font-size:12.5px;padding-inline:0}}@media(min-width:700px) and (max-width:800px){#form #segSrc span{font-size:11.5px}}
-@media(max-width:699px){#form{border-right:0}}
-</style>
-<header class="top"><h1>Kalkulačka kabelů</h1><nav class="tabs"><a href="#vypocet" id="tCalc">Výpočet</a><a href="#listina" id="tList">Listina <b id="cnt" class="num">0</b></a></nav><button class="link" id="reset" type="button">Nový výpočet</button></header>
-
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:60px}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.4 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,dl,dd{margin:0}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.b{min-height:32px;padding:5px 14px;border-radius:6px;border:1px solid var(--fl);background:var(--fld);font-weight:600}.b:hover{border-color:var(--blue)}.b.go{background:#2f66ea;border-color:transparent;color:#fff}.b.go:hover{background:#2354cc}.b.sm{min-height:28px;padding:3px 11px;color:var(--blue)}.b:disabled{opacity:.45;cursor:default}
+.link{background:none;border:0;padding:0;color:var(--blue);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-align:left}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{position:sticky;top:0;z-index:6;height:44px;display:flex;align-items:stretch;padding:0 16px;background:var(--hd);color:var(--hdt)}
+.top h1{align-self:center;font-size:15px;font-weight:700;color:#fff;margin-right:20px;white-space:nowrap}
+.tabs{display:flex}.tabs a{display:flex;align-items:center;padding:0 14px;color:inherit;text-decoration:none;font-weight:500;border-block:2px solid transparent;white-space:nowrap}.tabs a:hover{color:#fff}.tabs a[aria-current]{color:#fff;font-weight:600;border-bottom-color:#7fa9ff}.tabs b{margin-left:7px;font-size:12.5px;font-weight:600;padding:1px 6px;border-radius:4px;background:#3a4454;color:#fff}.top :focus-visible{outline-color:#fff;outline-offset:-3px}
+.ta{margin-left:auto;display:flex;align-items:center;gap:16px}.tl{background:none;border:0;padding:6px 2px;font-weight:500;color:inherit;white-space:nowrap}.tl:hover{color:#fff}.ta .b{white-space:nowrap}
+#calc{display:grid;grid-template-columns:312px minmax(0,1fr);align-items:start}
+#form{position:sticky;top:44px;height:calc(100vh - 44px);overflow-y:auto;overscroll-behavior:contain;background:var(--pane);border-right:1px solid var(--line);font-size:var(--fs)}
+.note{padding:8px 14px;background:var(--tint);border-bottom:1px solid var(--line)}.q{padding:9px 14px 10px;border-bottom:1px solid var(--line);display:grid;gap:4px}.q:last-child{border:0}.q:focus-within,.q.on{background:var(--bg);box-shadow:inset 3px 0 var(--blue)}
+.q h2{font-size:14px;font-weight:700;display:flex;justify-content:space-between;gap:10px;margin-bottom:2px}.q h2 small{font-size:13px;font-weight:500;color:var(--mut)}
+.f{display:grid;grid-template-columns:128px minmax(0,1fr);align-items:center;min-height:var(--rh)}.f>span{color:var(--mut);line-height:1.2}.f b{font-weight:inherit}#fBed,#fOwn,#zkOn{display:grid;gap:4px}
+.in{display:flex;align-items:center;height:var(--rh);border:1px solid var(--fl);border-radius:5px;background:var(--fld)}.in:focus-within,select:focus{border-color:var(--blue);outline:1px solid var(--blue)}.in input{flex:1;width:100%;height:100%;border:0;background:none;padding:0 0 0 8px;font-weight:600;outline:0}.in input::placeholder{font-weight:400;color:var(--mut);opacity:1}.in i{font-style:normal;color:var(--mut);padding:0 8px 0 5px;white-space:nowrap}.in.err{border-color:var(--bad)}.emsg{grid-column:1/-1;color:var(--bad)!important;font-size:13px;font-weight:600;padding:3px 0 4px}
+select{width:100%;height:var(--rh);border:1px solid var(--fl);border-radius:5px;background:var(--fld);padding:0 2px 0 4px;font-weight:600;text-overflow:ellipsis}option{font-weight:400}#fFd{grid-template-columns:minmax(0,1fr)}.tri{display:grid;grid-template-columns:3fr 5fr 4fr;gap:3px}
+.pw{display:grid;grid-template-columns:128px minmax(0,1fr) 66px;align-items:center;column-gap:0}.pw .f{display:contents}.pw .seg{grid-column:3;grid-row:1;margin-left:5px}.pw .f>span{grid-column:1;grid-row:1}.pw .in{grid-column:2;grid-row:1}.pw .emsg{grid-row:2;grid-column:1/-1}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:auto;border:1px solid var(--fl);border-radius:5px;background:var(--fld);overflow:hidden}.seg label{position:relative;text-align:center;border-left:1px solid var(--line)}.seg label:first-child{border:0}.seg input,.tiles input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}.seg span{display:grid;align-content:center;min-height:calc(var(--rh) - 2px);height:100%;padding:0 5px;font-weight:500;color:var(--mut);line-height:1.2}.seg small{font-size:12.5px;font-weight:400}.seg input:checked+span{background:var(--tint);color:var(--blue);font-weight:600}.seg input:focus-visible+span{outline:2px solid var(--blue);outline-offset:-2px;border-radius:5px}
+.seg.quad{grid-auto-flow:row;grid-template-columns:1fr 1fr}.seg.quad span{padding:4px 5px}.seg.quad label:nth-child(odd){border-left:0}.seg.quad label:nth-child(n+3){border-top:1px solid var(--line)}#fGap{display:block}#fGap>span{display:none}#fGap .seg{grid-auto-columns:1fr}#fGap .seg span{padding:4px 5px}
+.tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:2px 0 5px}.tiles label{position:relative}.tiles svg{display:block;width:100%;aspect-ratio:4/3;border-radius:4px;background:var(--room)}.tiles .out svg{background:var(--sky)}.tiles em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);font-style:normal}.tiles input:hover+span svg{box-shadow:0 0 0 1px var(--bg),0 0 0 2px var(--mut)}.tiles input:checked+span svg{box-shadow:0 0 0 1.5px var(--bg),0 0 0 3.5px var(--blue)}.tiles input:focus-visible+span svg{outline:2px solid var(--ink);outline-offset:4px}
+.hint{font-size:13px;color:var(--mut);line-height:1.4}.zk{display:flex;align-items:center;justify-content:space-between;color:var(--mut)}
+.qm{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:15px;height:15px;margin-left:3px;vertical-align:1px;border-radius:50%;border:1px solid var(--mut);color:var(--mut);font-size:10.5px;font-weight:600;line-height:1;cursor:help;position:relative}.qm::after{content:"";position:absolute;inset:-7px}.qm:hover,.qm[aria-expanded=true]{border-color:var(--blue);color:var(--blue)}.qm:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#tip{position:fixed;z-index:20;max-width:min(300px,calc(100vw - 24px));padding:9px 12px;border-radius:7px;background:var(--ink);color:var(--bg);font-size:13.5px;line-height:1.4;pointer-events:none;box-shadow:0 6px 20px #0004}
+#res{container-type:inline-size}.ans{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding:10px 20px;min-height:62px}.nm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}#name{font-size:25px;font-weight:700;letter-spacing:-.015em;line-height:1.2}#name:focus{outline:0}#name.msg{font-size:18px;letter-spacing:0}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:5px;font-weight:600;background:var(--okb);color:var(--ok)}.pill svg{width:15px;height:15px;flex:none}.pill.bad{background:var(--badb);color:var(--bad)}.pill.wait{background:var(--waitb);color:var(--wait)}
+#kpi{display:flex;flex-wrap:wrap;gap:6px 0}#kpi div{padding:0 15px;border-left:1px solid var(--line)}#kpi div:last-child{padding-right:0}#kpi dt{font-size:13px;color:var(--mut)}#kpi dd{font-weight:600;font-size:15px;white-space:nowrap}#kpi .no dd{color:var(--bad)}
+.msgs{display:grid;gap:6px;justify-items:start;padding:0 20px 12px;max-width:900px}.msgs:not(:has(>:not([hidden]))){display:none}
+.cv{background:var(--cv);border-block:1px solid var(--line)}.cv svg{display:block;width:100%}#sld{position:relative}#slS{height:84px}#slL button{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;top:78px;left:var(--x);max-width:var(--w);line-height:1.3;border-radius:4px}#slL button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}#slL button:hover b{color:var(--blue)}#slL b{display:block;font-weight:600}#slL small{display:block;font-size:13px;color:var(--mut)}#sld{padding-bottom:58px}
+#sld.sm{padding-bottom:10px}.sm #slL{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:0 14px}.sm #slL button{position:static;max-width:none}
+.sec{border-top:1px solid var(--line);position:relative}.st{position:relative;z-index:1;padding:9px 20px 7px;color:var(--mut)}.st b{color:var(--ink);font-weight:600;margin-right:8px}
+.dm{stroke:var(--ink);stroke-width:1.3;fill:none}.dt{fill:var(--ink);font-weight:600;font-size:13.5px;paint-order:stroke;stroke-linejoin:round}.dm.warn{stroke:var(--bad)}.dt.warn{fill:var(--bad)}.dt.soft{font-weight:400;fill:var(--mut)}.sheath{stroke:light-dark(transparent,#8b95a3);stroke-width:1}
+.bt{display:grid;grid-template-columns:minmax(0,1fr)}.bt>div{padding:13px 20px 18px;border-bottom:1px solid var(--line)}#res h3{font-size:14px;font-weight:700;margin-bottom:7px;display:flex;justify-content:space-between;gap:12px}#res h3 .link{font-size:13.5px}#fcBox{margin-top:18px}
+.ck{border-top:1px solid var(--line);padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) 88px 56px;gap:2px 10px;align-items:center}.ck b{font-weight:600}.ck em{font-style:normal;font-weight:600;text-align:right;white-space:nowrap}.ck p{grid-column:1/-1;font-size:13.5px;color:var(--mut)}.ck.bad b,.ck.bad em{color:var(--bad)}.ck.bad p{color:var(--ink)}.ck.inf b{color:var(--wait)}.ck.inf b,.ck.opt b{grid-column:1/-1}.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--bar)}.bad .bar i{background:var(--badbar)}
+#facts div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:7px 0;border-top:1px solid var(--line)}#facts dt{color:var(--mut)}#facts dd{font-weight:600}#facts small{display:block;font-weight:400;font-size:13.5px;color:var(--mut)}#facts small.warn{color:var(--wait)}
+table{border-collapse:collapse;width:100%}#sizes th{font-weight:500;font-size:13px;color:var(--mut);text-align:right;padding:3px 7px}#sizes td{text-align:right;padding:0 7px;height:27px;border-top:1px solid var(--line);white-space:nowrap}#sizes :is(td,th):first-child,#sizes :is(td,th):last-child{text-align:left}#sizes tr[data-s]{cursor:pointer}#sizes tr[data-s]:hover td{background:var(--pane)}#sizes tr.sel td{background:var(--tint);color:var(--blue);font-weight:600}#sizes button{all:unset;cursor:pointer;font-weight:600}#sizes button:focus-visible{outline:2px solid var(--blue);outline-offset:3px}#sizes .nok .s{color:var(--bad)}#sizeHint{margin-top:8px}
+.vars{display:grid}.vars button{display:flex;justify-content:space-between;gap:12px;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:6px 7px;min-height:33px;color:var(--mut)}.vars b{font-weight:600;color:var(--ink)}.vars span{text-align:right}.vars button:hover{background:var(--pane)}.vars button[aria-pressed=true],.vars button[aria-pressed=true] b{background:var(--tint);color:var(--blue)}
+#d1{padding:0 20px 24px}#d1 summary{cursor:pointer;font-weight:600;color:var(--blue);padding:14px 0}#d1>div{display:grid;gap:18px;max-width:90ch}.src p+p{margin-top:7px}
+@container(max-width:1140px){#sizes :is(td,th){padding-inline:4px}}
+@container(min-width:720px){.bt{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.bt>div:first-child{border-right:1px solid var(--line);grid-row:1/3}}
+@container(min-width:1060px){.bt{grid-template-columns:minmax(0,1.28fr) minmax(0,1.12fr) minmax(0,.84fr)}.bt>div:first-child{grid-row:1}#szBox{border-right:1px solid var(--line)}}
+#list{display:flex;flex-direction:column;min-height:calc(100% - 44px)}.lh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:9px 20px;border-bottom:1px solid var(--line)}.pj{display:flex;align-items:center;gap:9px;color:var(--mut)}.pj select{width:auto;max-width:260px;height:30px;padding:0 6px;color:var(--ink)}.lh .seg{--rh:30px}.lh .seg span{padding:0 14px}#lsBad{margin-left:auto;color:var(--bad);font-weight:600}
+.lb{flex:1;display:grid;grid-template-columns:minmax(0,1fr)}.lb:has(#sum:not([hidden])){grid-template-columns:minmax(0,1fr) 290px}#listBox{overflow-x:auto}#sum{border-left:1px solid var(--line);padding:14px 20px}#sum h3{font-size:14px;margin-bottom:6px}#sum p{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:6px 0}#sum p b{font-weight:600;white-space:nowrap}#sum .hint{margin-bottom:20px;display:block}
+.empty{padding:60px 24px;display:grid;gap:12px;justify-items:center;text-align:center}.empty svg{width:200px;border-radius:8px;background:var(--sky)}.empty h3{font-size:18px}
+#rows th{text-align:left;font-weight:500;font-size:13px;color:var(--mut);padding:8px 10px}#rows td{padding:9px 10px;border-top:1px solid var(--line);overflow-wrap:anywhere}#rows :is(td,th):first-child{padding-left:20px}#rows .r{text-align:right;white-space:nowrap}#rows small{display:block;color:var(--mut);font-size:13px}#rows b{font-weight:600}#rows .act{display:flex;gap:6px;justify-content:flex-end}#rows .act button{white-space:nowrap}.tag{font-weight:600;color:var(--ok)}.tag.bad{color:var(--bad)}
+.sch{background:var(--cv);min-width:960px;min-height:100%;padding-bottom:20px}.sc{display:grid;grid-template-columns:238px minmax(260px,1fr) 190px 100px 84px 110px;align-items:center}.cap{height:32px;color:var(--mut);border-bottom:1px solid var(--line)}.sch h3{font-size:14px;padding:14px 0 7px 24px}.sch h3 span{font-weight:400;color:var(--mut);margin-left:8px}.sg{position:relative}.sg::before{content:"";position:absolute;z-index:1;left:34px;width:5px;top:4px;bottom:4px;background:var(--ink)}
+.sr{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:56px;position:relative;border-top:1px solid var(--line)}button.sr{display:grid;grid-template-columns:238px minmax(260px,1fr) 190px 100px 84px 110px;align-items:center}.sr:hover{background:var(--tint)}.sr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}.sr svg{display:block;width:100%;height:56px}.sr>span{position:relative;white-space:nowrap;min-width:0}.sr b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis}.sr small{font-size:13px;color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis}.sr .pr b{position:absolute;left:142px;top:6px;max-width:94px}.sr .ca{height:56px;display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px}.sr .ca::before{content:"";position:absolute;inset:26px 0 auto;height:4px;background:var(--bar)}.sr .lo{display:grid;grid-template-columns:42px 1fr;align-items:center}.sr .bar{display:block;width:70px;height:4px;margin-top:4px}.sr .tag{font-weight:600}.sr .tag small{font-weight:400}.sr.no .ca::before{background:var(--badbar)}.sr.no .bar i{background:var(--badbar)}.sr.no .us{color:var(--bad)}
+.bt .acts,.acts{display:flex;flex-wrap:wrap;gap:10px}dialog{border:0;border-radius:10px;padding:0;width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006;--rh:36px}dialog::backdrop{background:#0008}dialog h2,dialog h3{font-size:18px}dialog form{padding:20px;display:grid;gap:12px}dialog .f{grid-template-columns:minmax(0,1fr);gap:3px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#cpD{padding:20px}#cpD textarea{width:100%;margin:10px 0 14px;padding:10px;border-radius:6px;border:1px solid var(--fl);background:transparent;resize:vertical}
+#toast{position:fixed;left:16px;right:16px;margin-inline:auto;width:max-content;max-width:calc(100vw - 32px);bottom:20px;z-index:9;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:7px;font-weight:500;display:flex;gap:14px;align-items:center;pointer-events:none}#toast:empty{display:none}#toast button{pointer-events:auto;background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;min-height:28px}
+#dock{display:none}
+@media(max-width:1180px){.lb:has(#sum:not([hidden])){grid-template-columns:minmax(0,1fr)}#sum{border-left:0;border-top:1px solid var(--line)}#rows thead{display:none}#rows tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;padding:14px 20px;border-bottom:1px solid var(--line)}#rows td,#rows td:first-child{border:0;padding:0;text-align:left!important}#rows td[data-l]::before{content:attr(data-l);display:block;font-size:13px;color:var(--mut)}#rows .wide{grid-column:1/-1}#rows .act{justify-content:flex-start}}
+@media(max-width:900px){#calc{grid-template-columns:270px minmax(0,1fr)}.f{grid-template-columns:106px minmax(0,1fr)}.pw{grid-template-columns:106px minmax(0,1fr) 62px}.top h1{display:none}}
+@media(pointer:coarse),(max-width:699px){:root{--rh:40px;--fs:15px}.in input,select{font-size:16px}.q{gap:7px}.b.sm{min-height:38px}#sizes td{height:40px}.vars button{min-height:42px}.link{min-height:32px}.top{height:50px}.ta .b{min-height:36px}#form{top:50px;height:calc(100vh - 50px)}}
+@media(max-width:699px){.st{padding-inline:14px}.lg{display:none}.top{padding:0 10px 0 4px}.tabs a{padding:0 10px}.ta{gap:10px}#calc{grid-template-columns:minmax(0,1fr)}#form{position:static;height:auto;border-right:0;overflow:visible}.f{grid-template-columns:136px minmax(0,1fr)}.pw{grid-template-columns:136px minmax(0,1fr) 84px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px}.tiles em{position:static;width:auto;height:auto;clip-path:none;display:block;font-size:12.5px;line-height:1.2;margin-top:5px}.tiles input:checked+span em{color:var(--blue);font-weight:600}#metName{display:none}#res{scroll-margin-top:50px;padding-bottom:70px;border-top:1px solid var(--line)}.ans,.msgs{padding-inline:14px}.bt>div{padding-inline:14px}#kpi div{padding:0 12px 0 0;margin-right:12px;border-left:0}#sizes :is(td,th){padding-inline:4px}
+#toast{bottom:84px}
+#dock{position:fixed;inset:auto 0 0;z-index:7;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 16px;border:0;border-top:1px solid var(--line);background:var(--bg);text-align:left;box-shadow:0 -6px 20px #0002}#dock.off{display:none}#dock b{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dock small{display:block;font-weight:600}#dock>span:last-child{color:var(--blue);font-weight:600}}
+</style></head><body>
+<header class="top"><h1>Kalkulačka kabelů</h1><nav class="tabs"><a href="#vypocet" id="tCalc">Návrh<span class="lg">&nbsp;kabelu</span></a><a href="#listina" id="tList">Seznam<span class="lg">&nbsp;kabelů</span> <b id="cnt" class="num">0</b></a></nav>
+<div class="ta"><button class="tl" id="reset" type="button">Nový<span class="lg">&nbsp;kabel</span></button><button class="b go" id="save" type="button">Uložit do seznamu</button><button class="tl" id="xls" type="button" hidden>Stáhnout Excel</button><button class="b go" id="newC" type="button" hidden>Nový kabel</button></div></header>
 <main id="calc">
 <form id="form" autocomplete="off">
-  <p class="demo" id="demo" hidden>Ukázkové zadání. Přepište ho vlastními hodnotami.</p>
-  <p class="demo" id="edit" hidden></p>
-  <section class="q"><h2>Zátěž</h2>
-    <div class="seg" id="segSys" role="radiogroup" aria-label="Soustava"></div>
-    <div class="seg" id="segU" role="radiogroup" aria-label="Jmenovité napětí"></div>
-    <label class="f" for="Udc" id="fUdc" hidden><span>Nejnižší provozní napětí <button type="button" class="qm" data-q="Vybitá baterie při plném výkonu, tehdy teče největší proud.">?</button></span><div class="in"><input id="Udc" data-k="U" inputmode="decimal"><i>V DC</i></div></label>
-    <div class="pw">
-            <label class="f" id="fP"><span id="lP">Činný výkon P</span><div class="in"><input id="P" data-k="P" inputmode="decimal"></div></label>
-      <label class="f" id="fI"><span>Výpočtový proud IB</span><div class="in"><input id="I" data-k="I" inputmode="decimal"></div></label>
-      <div class="seg" id="segBy" role="radiogroup" aria-label="Zadat výkon, nebo proud"></div>
-    </div>
-    <details class="more" id="m1"><summary>Parametry zátěže<small id="s1"></small></summary><div>
-      <label class="f" for="cos" id="fCos"><span>Účiník cos φ <button type="button" class="qm" data-q="Střídače a odporové zátěže přibližně 1, motory přibližně 0,85.">?</button></span><div class="in"><input id="cos" data-k="cos" inputmode="decimal"></div></label>
-      <label class="f" for="du"><span>Dovolený úbytek napětí ΔU <button type="button" class="qm" id="hDu" data-q="Není-li stanoveno jinak, u spotřebičů nejvýše 5 %, v budovách 4 %.">?</button></span><div class="in"><input id="du" data-k="du" inputmode="decimal"><i>%</i></div></label>
-      <label class="f" for="hrs"><span>Doba plných ztrát za rok (nepovinné) <button type="button" class="qm" data-q="Doplní roční ztráty a hospodárný průřez.">?</button></span><div class="in"><input id="hrs" data-k="hrs" inputmode="decimal" placeholder="nezadáno"><i>h</i></div></label>
-      <label class="f" for="cy" id="fCy" hidden><span>Cyklický provoz baterie (nepovinné) <button type="button" class="qm" data-q="Hodiny plného proudu, nabíjení a vybíjení dohromady. Zatížitelnost se ukáže zvlášť, posouzení zůstane pro trvalé zatížení.">?</button></span><div class="in"><input id="cy" data-k="cy" inputmode="decimal" placeholder="trvale"><i>h denně</i></div></label></div></details>
-  </section>
-  <section class="q"><h2>Uložení</h2>
-    <label class="f" for="len"><span>Délka trasy <button type="button" class="qm" data-q="Mění-li se způsob uložení po trase, počítejte s úsekem, který má nejhorší chlazení. Délku zadejte celou.">?</button></span><div class="in"><input id="len" data-k="len" inputmode="decimal"><i>m</i></div></label>
-    <div class="tiles" id="tiles" role="radiogroup" aria-label="Způsob uložení"></div>
-    <div class="f" id="fGap"><span>Rozmístění kabelů</span><div class="seg" id="segGap" role="radiogroup" aria-label="Rozmístění kabelů"></div></div>
-    <div id="geo"><label class="f" id="fSp"><span id="spLab">Uspořádání kabelů</span><select id="sp" data-k="sp"></select></label>
-      <label class="f" id="fGx" hidden><span>Velikost mezery</span><div class="in"><input id="gx" data-k="gx" inputmode="decimal"><i>cm</i></div></label>
-      <label class="f" for="wt" id="fWt" hidden><span>Šířka výkopu <button type="button" class="qm" data-q="Nepovinné. Vnitřní šířka u dna, bez rezervy na okrajích. Automatický návrh pak hledá kabely, které se vejdou.">?</button></span><div class="in"><input id="wt" data-k="wt" inputmode="decimal" placeholder="nezadáno"><i>cm</i></div></label>
-      <label class="f" for="tw" id="fTw"><span><b id="twLab">Šířka žlabu</b> <button type="button" class="qm" data-q="Automatická šířka počítá s rezervou 20 %, při 600 mm může být menší. Co se nevejde, dostane další patro.">?</button></span><select id="tw" data-k="tw"></select></label></div>
-    <p class="hint" id="gndNote" hidden>Pokud ve výkopu leží i další kabely, zadejte všechny dohromady a součet jejich výkonů.</p>
-    <details class="more" id="m2"><summary>Podmínky uložení<small id="s2"></small></summary><div>
-      <label class="f" id="fSoil"><span>Teplota půdy</span><div class="in"><input id="tSoil" data-k="tSoil" inputmode="decimal"><i>°C</i></div></label>
-      <label class="f" for="tAir" id="fAir"><span>Nejvyšší teplota okolního vzduchu <button type="button" class="qm" data-q="Na slunci, třeba na střeše, zadejte vyšší než teplotu ve stínu, např. 50 °C.">?</button></span><div class="in"><input id="tAir" data-k="tAir" inputmode="decimal"><i>°C</i></div></label>
-      <label class="f" for="rho" id="fRho"><span>Měrný tepelný odpor půdy <button type="button" class="qm" id="hRho" data-q="">?</button></span><select id="rho" data-k="rho"><option value="0.7">0,7 K·m/W, velmi vlhká</option><option value="1">1,0 K·m/W, vlhká</option><option value="1.5">1,5 K·m/W, středně vlhká</option><option value="2">2,0 K·m/W, suchá</option><option value="2.5">2,5 K·m/W, základ normy</option><option value="3">3,0 K·m/W, velmi suchá</option></select></label>
-      <div class="two" id="fBed" hidden><label class="f" for="rz"><span>Odpor ve vyschlém stavu <button type="button" class="qm" data-q="Hodnota musí být doložená ve vyschlém stavu, protokolem dodavatele nebo zkouškou. Teplo z kabelů zásyp vysuší.">?</button></span><div class="in"><input id="rz" data-k="rz" inputmode="decimal" placeholder="např. 1,0"><i>K·m/W</i></div></label><label class="f" for="hz"><span>Výška zásypu <button type="button" class="qm" data-q="Prázdné znamená zásyp až k povrchu. Tenká vrstva pomůže málo, teplo dál prochází okolní půdou.">?</button></span><div class="in"><input id="hz" data-k="hz" inputmode="decimal" placeholder="až k povrchu"><i>cm</i></div></label></div></div></details>
-  </section>
-  <section class="q"><h2>Kabel</h2>
-    <div class="seg quad" id="segDc" role="radiogroup" aria-label="Typ kabelu" hidden></div>
-    <div class="seg" id="segMat" role="radiogroup" aria-label="Materiál jádra"></div>
-    <div class="seg" id="segForm" role="radiogroup" aria-label="Počet žil"></div>
-    <p class="hint" id="famHint"></p>
-    <div class="pn"><label class="f"><span>Průřez</span><select id="pin" data-k="pin"></select></label><label class="f"><span id="nLab">Počet kabelů</span><select id="n" data-k="n"></select></label></div>
-    <details class="more" id="m3"><summary>Provedení kabelu<small id="s3"></small></summary><div>
-      <div class="f"><span>Izolace</span><div class="seg" id="segIso" role="radiogroup" aria-label="Izolace"></div></div>
-      <div class="f" id="fPen"><span>Průřez vodiče PEN <button type="button" class="qm" data-q="Redukovaný PEN se vyrábí až od větších průřezů, např. 3×35+25. Pod nimi se uvažuje plný průřez.">?</button></span><div class="seg" id="segPen" role="radiogroup" aria-label="Průřez vodiče PEN"></div></div></div></details>
-  </section>
-  <section class="q"><h2>Jištění a zkrat</h2>
-    <details class="more" id="m4"><summary>Jištění<small id="s4"></small></summary><div>
-      <label class="f"><span>Jisticí prvek</span><select id="prot" data-k="prot"><option value="auto">Navrhnout automaticky</option><option value="mcb">Modulový jistič</option><option value="mccb">Výkonový jistič s nastavitelnou spouští</option><option value="gG">Pojistka gG</option></select></label>
-      <label class="f"><span id="inLab">Jmenovitý proud In</span><div class="in"><input id="In" data-k="In" inputmode="decimal" placeholder="automaticky"><i>A</i></div></label>
-      <label class="f" id="fChar"><span>Vypínací charakteristika</span><select id="char" data-k="char"><option value="B">B, běžné použití</option><option value="C">C, motory a rozběhové proudy</option><option value="D">D, velké rozběhové proudy, transformátory</option></select></label>
-      <label class="f" id="fIi"><span>Zkratová spoušť Ii (nepovinné)</span><div class="in"><input id="ii" data-k="ii" inputmode="decimal"><i>× Ir</i></div></label>
-      <label class="f" for="td" id="fTd"><span>Zpoždění zkratové spouště (nepovinné) <button type="button" class="qm" data-q="Vyplňte jen u selektivního jističe.">?</button></span><div class="in"><input id="td" data-k="td" inputmode="decimal" placeholder="bez zpoždění"><i>s</i></div></label></div></details>
-    <details class="more" id="m5"><summary>Zkratové poměry<small id="s5"></small></summary><div>
-      <div class="seg" id="segSrc" role="radiogroup" aria-label="Zadání zkratových poměrů"></div>
-      <label class="f" for="ik" id="fIk"><span><b id="lIk"></b> <button type="button" class="qm" id="hIk" data-q="">?</button></span><div class="in"><input id="ik" data-k="ik" inputmode="decimal"><i>kA</i></div></label>
-      <label class="f" id="fSrc"><span>Transformátor, který rozvaděč napájí</span><select id="src" data-k="src"></select></label>
-      <div class="two" id="fOwn"><label class="f"><span>Výkon</span><div class="in"><input id="ts" data-k="ts" inputmode="decimal"><i>kVA</i></div></label><label class="f"><span>Napětí nakrátko uk</span><div class="in"><input id="uk" data-k="uk" inputmode="decimal"><i>%</i></div></label></div>
-      <label class="f" for="fl" id="fFl"><span>Délka přívodu od transformátoru k rozvaděči <button type="button" class="qm" data-q="Prázdné = kabel vede z rozvaděče přímo u transformátoru.">?</button></span><div class="in"><input id="fl" data-k="fl" inputmode="decimal" placeholder="0"><i>m</i></div></label>
-      <div class="f" id="fFd"><span>Kabely přívodu</span><div class="tri"><select id="fn" data-k="fn" aria-label="Počet paralelních kabelů přívodu"></select><select id="fs" data-k="fs" aria-label="Průřez přívodu"></select><select id="fm" data-k="fm" aria-label="Materiál přívodu"><option value="al">hliník</option><option value="cu">měď</option></select></div></div>
-      <p class="hint" id="ikOut"></p></div></details>
-  </section>
-</form>
-
-<style>
-#res{background:var(--pane)}#stick{position:sticky;top:60px;max-height:calc(100vh - 60px);overflow-y:auto;overscroll-behavior:contain}
-.art{position:relative;background:var(--room)}.art.out{background:var(--sky)}
-.ans{padding:22px clamp(16px,2.6vw,40px) 16px;display:grid;gap:4px;position:relative;z-index:1}
-.pill{justify-self:start;display:inline-flex;align-items:center;gap:7px;padding:5px 13px 5px 9px;border-radius:99px;font-weight:700;font-size:15px;background:var(--okb);color:var(--ok)}
-.pill.bad{background:var(--badb);color:var(--bad)}.pill.wait{background:var(--waitb);color:var(--wait)}.pill svg,.ck svg{width:18px;height:18px;flex:none}
-.qm{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;width:18px;height:18px;margin-left:5px;vertical-align:1px;border-radius:50%;border:1.5px solid var(--mut);color:var(--mut);font-size:12px;font-weight:700;line-height:1;cursor:help;position:relative}.qm::after{content:"";position:absolute;inset:-10px}.qm:hover,.qm[aria-expanded=true]{border-color:var(--blue);color:var(--blue)}.qm:focus-visible{outline:3px solid var(--blue);outline-offset:2px}#tip{position:fixed;z-index:10;max-width:min(320px,calc(100vw - 24px));padding:10px 13px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.45;box-shadow:0 8px 28px #0005;pointer-events:none}#tip[hidden]{display:none}#lIk,#twLab{font-weight:inherit}
-#name:focus{outline:0}#geo:not(.two){display:grid;gap:14px}#geo[hidden]{display:none}#geo{align-items:start}#geo.own #fWt{grid-column:1/-1}#fBed{align-items:end}#name{font-size:clamp(30px,4.2vw,54px);font-weight:800;line-height:1.05;letter-spacing:-.025em;margin-top:6px}
-#name.long{font-size:clamp(23px,3.4vw,46px)}#name.msg{font-size:clamp(22px,2.3vw,30px);line-height:1.25;letter-spacing:-.01em}#desc{font-size:17px;max-width:46ch}
-#svg{display:block;width:100%;height:clamp(250px,38vh,360px);margin-top:0}
-.body{padding:20px clamp(16px,2.6vw,40px) 40px;display:grid;gap:28px}.body>*{max-width:660px;width:100%}
-.acts{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
-#facts{display:grid}#facts div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 14px;padding-block:11px;border-bottom:1px solid var(--line)}#facts div:first-child{padding-top:0}#facts dt{color:var(--mut);padding-top:1px}#facts dd{font-weight:700;font-size:17px;line-height:1.35}#facts small{display:block;font-weight:400;font-size:14px;color:var(--mut)}#facts .warn{color:var(--wait);font-weight:600}
-.ck summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:22px minmax(0,1fr) clamp(44px,8vw,84px) 54px 10px;gap:10px;align-items:center;min-height:44px;font-weight:600;border-radius:8px}
-.ck svg{width:20px;height:20px;color:var(--ok)}.ck.bad svg{color:var(--bad)}.ck.inf svg{color:var(--wait)}
-.ck.opt svg{color:var(--mut)}.ck p{margin:0 0 12px 32px;font-size:15px;color:var(--mut);line-height:1.4}.ck.bad p{color:var(--ink)}
-.bar{height:6px;border-radius:9px;background:light-dark(#dbe1e8,#343a44);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--ok)}.bad .bar i{background:var(--bad)}
-.use{font-weight:600;font-size:14px;color:var(--mut);text-align:right}.ck.bad .use{color:var(--bad)}.use{white-space:nowrap}.ck.inf summary,.ck.opt summary{grid-template-columns:22px minmax(0,1fr) 10px}.ck summary::after{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}.ck[open] summary::after{transform:translateY(2px) rotate(225deg)}.ck summary:hover span:first-of-type{text-decoration:underline;text-underline-offset:3px}
-.vars{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.vars button{text-align:left;padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:none;font-size:14px;color:var(--mut);line-height:1.3}.vars button b{display:block;font-size:16px;color:var(--ink)}.vars button:hover{border-color:var(--ink)}.vars button[aria-pressed=true]{border-color:var(--blue);background:var(--tint)}
-h4{margin:0 0 4px;font-size:16px;font-weight:700;color:var(--ink)}.src p+p{margin-top:8px}
-h3{font-size:18px;font-weight:700}
-table{border-collapse:collapse;width:100%}th{font-weight:500;font-size:14px;color:var(--mut);text-align:right;padding:6px}td{padding:0 6px;height:42px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
-#sizes tr[data-s]{cursor:pointer}#sizes tr[data-s]:hover{background:var(--pane)}#sizes tr.sel td{background:var(--tint)}#sizes button{all:unset;cursor:pointer;font-weight:700;padding-block:9px}#sizes button:focus-visible{outline:3px solid var(--blue)}
-.good .s{color:var(--ok)}.nok .s{color:var(--bad)}.s{font-weight:600;font-size:14px}
-#dock{display:none}#stick{container-type:inline-size}
-@container(min-width:1000px){.body{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,6cqw,96px);max-width:1400px;align-items:start}#facts,.acts{grid-column:1}#ckBox,#varBox{grid-column:2}#ckBox{grid-row:1}#varBox{grid-row:2}#d1{grid-column:1/-1}.body>*{max-width:none}}
-@media(max-width:699px){#segSrc span{font-size:13px;padding-inline:0}#sizes td,#sizes th{padding-inline:3px}#sizes td{font-size:14px}#sizes .s{font-size:13px}#calc{grid-template-columns:minmax(0,1fr)}#stick{position:static;max-height:none}.top h1{display:none}.tabs{margin-left:-12px}form{padding-bottom:36px}#res{scroll-margin-top:60px}
-#dock{position:fixed;inset:auto 0 0;z-index:7;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 16px;border:0;border-top:1px solid var(--line);background:var(--bg);text-align:left;box-shadow:0 -6px 20px #0002}#dock.off{display:none}#dock>span:first-child{min-width:0}#dock b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dock small{font-weight:600}#dock span:last-child{color:var(--blue);font-weight:600;white-space:nowrap}main,#list,footer{margin-bottom:0}footer{padding-bottom:90px!important}}
-@media(max-width:1100px){#segSrc span{font-size:13px;padding-inline:0}#segForm span{font-size:14px;padding-inline:0}}@media(max-width:1000px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section id="res" aria-label="Výsledek"><div id="stick">
-  <div class="art" id="art"><div class="ans" aria-live="polite"><span class="pill" id="pill"></span><p id="name" tabindex="-1"></p><p id="desc"></p><p id="alt" class="mut" hidden></p><p id="man" hidden><span id="manT"></span> <button class="link" type="button" id="toAuto">Navrhnout automaticky</button></p></div>
-    <svg id="svg" role="img"></svg></div>
-  <div class="body">
-    <dl id="facts" class="num"></dl>
-    <div class="acts"><button class="b go" id="save" type="button">Uložit do listiny</button><button class="b go" id="fix" type="button" hidden></button><button class="link" id="copy" type="button">Kopírovat</button></div>
-    <div id="ckBox"><h3>Posouzení</h3><div id="checks"></div></div>
-    <div id="varBox"><h3>Varianty</h3><div class="vars num" id="vars"></div></div>
-    <details class="more" id="d1"><summary>Podrobnosti výpočtu</summary><div>
-      <div><h4>Průřezy</h4><p class="hint" id="sizeHint"></p><table id="sizes" class="num"><thead><tr><th>Průřez</th><th>Iz (A)</th><th>ΔU (%)</th><th>Ztráty (W)</th><th>Stav</th></tr></thead><tbody></tbody></table></div>
-      <div><h4>Uložení</h4><p class="num" id="lay"></p></div>
-      <div><h4>Proudová zatížitelnost Iz</h4><p class="num" id="chain"></p></div>
-      <div class="hint src"><h4>Použité normy a podklady</h4>
+<p class="note" id="demo" hidden>Ukázkové zadání. Přepište ho vlastními hodnotami.</p>
+<p class="note" id="edit" hidden></p>
+<section class="q" id="qLoad"><h2>Zátěž</h2>
+<div class="f" id="fSys"><span>Soustava</span><div class="seg" id="segSys" role="radiogroup" aria-label="Soustava"></div></div>
+<label class="f" id="fU" for="U"><span>Napětí</span><select id="U" data-k="U"><option value="230">230 V, 1 fáze</option><option value="400">400 V, 3 fáze</option><option value="690">690 V, 3 fáze</option><option value="800">800 V, 3 fáze</option></select></label>
+<label class="f" id="fUdc" for="Udc" hidden><span>Nejnižší napětí <button type="button" class="qm" data-q="Vybitá baterie při plném výkonu, tehdy teče největší proud.">?</button></span><div class="in"><input id="Udc" data-k="U" inputmode="decimal"><i>V DC</i></div></label>
+<div class="pw"><label class="f" id="fP" for="P"><span id="lP">Činný výkon P</span><div class="in"><input id="P" data-k="P" inputmode="decimal"></div></label>
+<label class="f" id="fI" for="I"><span>Proud IB</span><div class="in"><input id="I" data-k="I" inputmode="decimal"></div></label>
+<div class="seg" id="segBy" role="radiogroup" aria-label="Zadat výkon, nebo proud"></div></div>
+<label class="f" id="fCos" for="cos"><span>Účiník cos φ <button type="button" class="qm" data-q="Střídače a odporové zátěže přibližně 1, motory přibližně 0,85.">?</button></span><div class="in"><input id="cos" data-k="cos" inputmode="decimal"></div></label>
+<label class="f" for="du"><span>Úbytek nejvýš <button type="button" class="qm" id="hDu" data-q="Není-li stanoveno jinak, u spotřebičů nejvýše 5 %, v budovách 4 %.">?</button></span><div class="in"><input id="du" data-k="du" inputmode="decimal"><i>%</i></div></label>
+<label class="f" for="hrs"><span>Provoz za rok <button type="button" class="qm" data-q="Nepovinné. Počet hodin s plnými ztrátami, doplní roční ztráty a hospodárný průřez.">?</button></span><div class="in"><input id="hrs" data-k="hrs" inputmode="decimal" placeholder="nepovinné"><i>h</i></div></label>
+<label class="f" id="fCy" for="cy" hidden><span>Plný proud denně <button type="button" class="qm" data-q="Nepovinné, pro cyklický provoz baterie. Hodiny plného proudu, nabíjení a vybíjení dohromady. Zatížitelnost se ukáže zvlášť, posouzení zůstane pro trvalé zatížení.">?</button></span><div class="in"><input id="cy" data-k="cy" inputmode="decimal" placeholder="trvale"><i>h</i></div></label>
+</section>
+<section class="q" id="qLay"><h2>Uložení <small id="metName"></small></h2>
+<div class="tiles" id="tiles" role="radiogroup" aria-label="Způsob uložení"></div>
+<label class="f" for="len"><span>Délka trasy <button type="button" class="qm" data-q="Mění-li se způsob uložení po trase, počítejte s úsekem, který má nejhorší chlazení. Délku zadejte celou.">?</button></span><div class="in"><input id="len" data-k="len" inputmode="decimal"><i>m</i></div></label>
+<div class="f" id="fGap"><span>Kabely</span><div class="seg" id="segGap" role="radiogroup" aria-label="Rozmístění kabelů"></div></div>
+<label class="f" id="fSp" for="sp"><span><b id="spLab">Mezi kabely</b></span><select id="sp" data-k="sp"></select></label>
+<label class="f" id="fGx" for="gx" hidden><span>Velikost mezery</span><div class="in"><input id="gx" data-k="gx" inputmode="decimal"><i>cm</i></div></label>
+<label class="f" id="fWt" for="wt" hidden><span>Šířka výkopu <button type="button" class="qm" data-q="Nepovinné. Vnitřní šířka u dna, bez rezervy na okrajích. Automatický návrh pak hledá kabely, které se vejdou.">?</button></span><div class="in"><input id="wt" data-k="wt" inputmode="decimal" placeholder="nepovinné"><i>cm</i></div></label>
+<label class="f" id="fTw" for="tw"><span><b id="twLab">Šířka žlabu</b> <button type="button" class="qm" data-q="Automatická šířka počítá s rezervou 20 %, při 600 mm může být menší. Co se nevejde, dostane další patro.">?</button></span><select id="tw" data-k="tw"></select></label>
+<label class="f" id="fSoil" for="tSoil"><span>Teplota půdy</span><div class="in"><input id="tSoil" data-k="tSoil" inputmode="decimal"><i>°C</i></div></label>
+<label class="f" id="fAir" for="tAir"><span>Teplota vzduchu <button type="button" class="qm" data-q="Nejvyšší teplota okolí. Na slunci, třeba na střeše, zadejte vyšší než teplotu ve stínu, např. 50 °C.">?</button></span><div class="in"><input id="tAir" data-k="tAir" inputmode="decimal"><i>°C</i></div></label>
+<label class="f" id="fRho" for="rho"><span>Odpor půdy <button type="button" class="qm" id="hRho" data-q="">?</button></span><select id="rho" data-k="rho"><option value="0.7">0,7 K·m/W, velmi vlhká</option><option value="1">1,0 K·m/W, vlhká</option><option value="1.5">1,5 K·m/W, středně vlhká</option><option value="2">2,0 K·m/W, suchá</option><option value="2.5">2,5 K·m/W, základ</option><option value="3">3,0 K·m/W, velmi suchá</option></select></label>
+<div id="fBed" hidden><label class="f" for="rz"><span>Odpor zásypu <button type="button" class="qm" data-q="Hodnota musí být doložená ve vyschlém stavu, protokolem dodavatele nebo zkouškou. Teplo z kabelů zásyp vysuší.">?</button></span><div class="in"><input id="rz" data-k="rz" inputmode="decimal" placeholder="např. 1,0"><i>K·m/W</i></div></label>
+<label class="f" for="hz"><span>Výška zásypu <button type="button" class="qm" data-q="Prázdné znamená zásyp až k povrchu. Tenká vrstva pomůže málo, teplo dál prochází okolní půdou.">?</button></span><div class="in"><input id="hz" data-k="hz" inputmode="decimal" placeholder="k povrchu"><i>cm</i></div></label>
+</div><p class="hint" id="gndNote" hidden>Pokud ve výkopu leží i další kabely, zadejte všechny dohromady a součet jejich výkonů.</p>
+</section>
+<section class="q" id="qCab"><h2>Kabel</h2>
+<div class="seg quad" id="segDc" role="radiogroup" aria-label="Typ kabelu" hidden></div>
+<div class="f" id="fMat"><span>Jádro</span><div class="seg" id="segMat" role="radiogroup" aria-label="Materiál jádra"></div></div>
+<div class="f" id="fForm"><span>Žíly</span><div class="seg" id="segForm" role="radiogroup" aria-label="Počet žil"></div></div>
+<p class="hint" id="famHint"></p>
+<div class="f" id="fIso"><span>Izolace <button type="button" class="qm" data-q="XLPE je bezhalogenový kabel s provozní teplotou jádra 90 °C, PVC má 70 °C.">?</button></span><div class="seg" id="segIso" role="radiogroup" aria-label="Izolace"></div></div>
+<div class="f" id="fPen"><span>Vodič PEN <button type="button" class="qm" data-q="Redukovaný PEN se vyrábí až od větších průřezů, např. 3×35+25. Pod nimi se uvažuje plný průřez.">?</button></span><div class="seg" id="segPen" role="radiogroup" aria-label="Vodič PEN"></div></div>
+<label class="f" for="pin"><span>Průřez</span><select id="pin" data-k="pin"></select></label>
+<label class="f" for="n"><span><b id="nLab">Počet kabelů</b></span><select id="n" data-k="n"></select></label>
+</section>
+<section class="q" id="qProt"><h2>Jištění</h2>
+<label class="f" for="prot"><span>Prvek</span><select id="prot" data-k="prot"><option value="auto">Navrhnout</option><option value="mcb">Modulový jistič</option><option value="mccb">Výkonový jistič</option><option value="gG">Pojistka gG</option></select></label>
+<label class="f" for="In"><span><b id="inLab">Proud In</b></span><div class="in"><input id="In" data-k="In" inputmode="decimal"><i>A</i></div></label>
+<label class="f" id="fChar" for="char"><span>Charakteristika</span><select id="char" data-k="char"><option value="B">B, běžné použití</option><option value="C">C, motory a rozběhové proudy</option><option value="D">D, velké rozběhové proudy, transformátory</option></select></label>
+<label class="f" id="fIi" for="ii"><span>Spoušť Ii <button type="button" class="qm" data-q="Zkratová spoušť, nepovinné.">?</button></span><div class="in"><input id="ii" data-k="ii" inputmode="decimal"><i>× Ir</i></div></label>
+<label class="f" id="fTd" for="td"><span>Zpoždění spouště <button type="button" class="qm" data-q="Nepovinné. Vyplňte jen u selektivního jističe.">?</button></span><div class="in"><input id="td" data-k="td" inputmode="decimal" placeholder="bez zpoždění"><i>s</i></div></label>
+</section>
+<section class="q" id="qSc"><h2>Zkrat <small>nepovinné</small></h2>
+<div class="zk" id="zkOff"><span>Neposuzuje se</span><button type="button" class="b sm" id="zkGo">Posoudit zkrat</button></div>
+<div id="zkOn" hidden><div class="f" id="fSm"><span>Zadat</span><div class="seg" id="segSrc" role="radiogroup" aria-label="Zadání zkratových poměrů"></div></div>
+<label class="f" id="fIk" for="ik"><span><b id="lIk">Ik″ v rozvaděči</b> <button type="button" class="qm" id="hIk" data-q="">?</button></span><div class="in"><input id="ik" data-k="ik" inputmode="decimal"><i>kA</i></div></label>
+<label class="f" id="fSrc" for="src"><span>Transformátor <button type="button" class="qm" data-q="Transformátor, který napájí rozvaděč, ze kterého kabel vede.">?</button></span><select id="src" data-k="src"></select></label>
+<div id="fOwn"><label class="f" for="ts"><span>Výkon trafa</span><div class="in"><input id="ts" data-k="ts" inputmode="decimal"><i>kVA</i></div></label>
+<label class="f" for="uk"><span>Napětí uk <button type="button" class="qm" data-q="Napětí nakrátko transformátoru.">?</button></span><div class="in"><input id="uk" data-k="uk" inputmode="decimal"><i>%</i></div></label>
+</div><label class="f" id="fFl" for="fl"><span>Délka přívodu <button type="button" class="qm" data-q="Délka přívodu od transformátoru k rozvaděči. Prázdné = kabel vede z rozvaděče přímo u transformátoru.">?</button></span><div class="in"><input id="fl" data-k="fl" inputmode="decimal" placeholder="0"><i>m</i></div></label>
+<div class="f" id="fFd"><span>Kabely přívodu</span><div class="tri"><select id="fn" data-k="fn" aria-label="Počet paralelních kabelů přívodu"></select><select id="fs" data-k="fs" aria-label="Průřez přívodu"></select><select id="fm" data-k="fm" aria-label="Materiál přívodu"><option value="al">hliník</option><option value="cu">měď</option></select></div></div>
+<p class="hint" id="ikOut"></p><button type="button" class="link" id="zkNo">Neposuzovat zkrat</button></div>
+</section></form>
+<section id="res" aria-label="Výsledek">
+<div class="ans" aria-live="polite"><div class="nm"><p id="name" tabindex="-1"></p><span class="pill" id="pill"></span></div><dl id="kpi" class="num"></dl></div>
+<div class="msgs" id="msgs"><p id="desc"></p><p id="alt" hidden></p><p id="man" hidden><span id="manT"></span> <button class="link" type="button" id="toAuto">Navrhnout automaticky</button></p><button class="b go" id="fix" type="button" hidden></button></div>
+<div class="cv"><div id="sld"><svg id="slS" aria-hidden="true"></svg><div id="slL" class="num"></div></div><div class="sec"><p class="st"><b>Řez uložením</b> <span id="secN"></span></p><svg id="svg" role="img"></svg></div></div>
+<div class="bt" id="bt">
+<div><div id="ckBox"><h3>Posouzení</h3><div id="checks" class="num"></div></div><div id="fcBox"><h3>Provedení <button class="link" type="button" id="copy">Kopírovat výsledek</button></h3><dl id="facts" class="num"></dl></div></div>
+<div id="szBox"><h3>Průřezy <button class="link" type="button" id="toHow">Postup výpočtu</button></h3><table id="sizes" class="num"><thead><tr><th>mm²</th><th>Iz (A)</th><th>ΔU (%)</th><th>Ztráty (W)</th><th>Stav</th></tr></thead><tbody></tbody></table><p class="hint" id="sizeHint"></p></div>
+<div id="varBox"><h3>Varianty</h3><div class="vars num" id="vars"></div></div>
+</div>
+<details id="d1"><summary>Postup výpočtu a použité normy</summary><div>
+<div><h3>Proudová zatížitelnost Iz</h3><p class="num" id="chain"></p></div>
+<div><h3>Uložení</h3><p class="num" id="lay"></p></div>
+<div class="hint src"><h3>Použité normy a podklady</h3>
       <p><b>Proudová zatížitelnost:</b> tabulky IEC 60364-5-52, shodné s ČSN 33 2000-5-52 ed. 2, podrobné hodnoty z katalogu EUPEN 05/2022. Přepočítací součinitele pro teplotu, půdu a seskupení podle tab. B.52.14 až B.52.20 z výpisu KEE ZČU, nad jeho rozsah z katalogu EUPEN.</p>
       <p><b>Vodič PEN:</b> nejméně 10 mm² Cu nebo 16 mm² Al podle IEC 60364-5-54.</p>
       <p><b>Přetížení:</b> IB ≤ In ≤ Iz a I2 ≤ 1,45 Iz. <b>Úbytek napětí:</b> největší odpor podle katalogů při 70 °C (PVC) nebo 90 °C (XLPE).</p>
@@ -192,31 +152,19 @@ table{border-collapse:collapse;width:100%}th{font-weight:500;font-size:14px;colo
       <p><b>Průměry a hmotnosti:</b> katalog PRAKAB 2023 a listy NKT. Když kabel vyrábějí oba, platí větší hodnota a menší průřez PEN, takže návrh platí pro kabely obou výrobců.</p>
       <p><b>Neposuzuje se:</b> souběh s jinými kabely, nosnost žlabu, vyšší harmonické, nerovnoměrné rozdělení proudu mezi paralelní kabely, sluneční záření, selektivita, ochrana baterie uvnitř kontejneru a kabely VN.</p>
       <p>Výpočet vychází z uvedených norem a katalogů. Za návrh odpovídá projektant. <span id="ver"></span></p></div></div></details>
-  </div></div></section>
-</main>
-
-<style>
-#list{max-width:1280px;margin:auto;padding:28px max(16px,3vw) 80px;display:grid;gap:20px}
-.lh{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end}.lh h2{flex:1 1 200px;font-size:28px;font-weight:800}.lh .f{flex:0 1 300px}
-.empty{padding:48px 24px;border-radius:16px;background:var(--pane);display:grid;gap:14px;justify-items:center;text-align:center}.empty svg{width:210px;border-radius:12px;background:var(--sky)}
-#rows td{overflow-wrap:anywhere;white-space:normal;height:auto;padding:12px 8px;text-align:left}#rows th{text-align:left;padding:6px 8px}#rows .r{text-align:right;white-space:nowrap}#rows small{display:block;color:var(--mut);font-size:14px}#rows .act button{white-space:nowrap;overflow-wrap:normal}#rows .act{display:flex;gap:6px;justify-content:flex-end}
-.tag{font-weight:700;font-size:14px;color:var(--ok)}.tag.bad{color:var(--bad)}
-@media(max-width:1180px){#rows thead{display:none}#rows tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;padding:16px;border:1px solid var(--line);border-radius:14px;margin-bottom:12px}#rows td{border:0;padding:0;text-align:left!important}#rows td[data-l]::before{content:attr(data-l);display:block;font-size:14px;color:var(--mut)}#rows .wide{grid-column:1/-1}#rows .act{justify-content:flex-start}}
-dialog{border:0;border-radius:18px;padding:0;width:min(460px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}dialog::backdrop{background:#0008}dialog form{padding:24px;gap:16px}#cpD{padding:24px}#cpD textarea{width:100%;box-sizing:border-box;margin:12px 0 16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:14px/1.45 inherit;resize:vertical}
-#toast{position:fixed;left:16px;right:16px;margin-inline:auto;width:max-content;bottom:84px;z-index:9;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-weight:600;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 32px)}#toast:empty{display:none}#toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;min-height:32px}
-</style>
+</section></main>
 <main id="list" hidden>
-  <div class="lh"><h2>Kabelová listina</h2><label class="f"><span>Projekt</span><select id="proj"></select></label><button class="b" id="xls" type="button">Stáhnout Excel</button><button class="b go" id="newC" type="button">Přidat kabel</button></div>
-  <p class="hint" id="where"></p><div id="listBox"></div>
+<div class="lh"><label class="pj"><span>Projekt</span><select id="proj"></select></label><div class="seg" id="segLs" role="radiogroup" aria-label="Zobrazení"></div><p class="hint" id="where"></p><p id="lsBad"></p></div>
+<div class="lb"><div id="listBox"></div><aside id="sum" hidden></aside></div>
 </main>
 <button id="dock" type="button" aria-label="Přejít na výsledek"><span><small id="dSt"></small><b id="dNm"></b></span><span>Zobrazit</span></button>
 <dialog id="cpD" aria-label="Výsledek k zkopírování"><h3>Výsledek</h3><p class="hint">Prohlížeč kopírování nepovolil. Text je označený, zkopírujte ho klávesami Ctrl+C.</p><textarea id="cpT" readonly rows="14"></textarea><div class="acts"><button class="b" type="button" id="cpX">Zavřít</button></div></dialog>
-<dialog id="dlg" aria-labelledby="dlgT"><form method="dialog" id="dForm" autocomplete="off"><h2 id="dlgT">Uložit do listiny</h2><p class="mut" id="dSum"></p>
+<dialog id="dlg" aria-labelledby="dlgT"><form method="dialog" id="dForm" autocomplete="off"><h2 id="dlgT">Uložit do seznamu</h2><p class="mut" id="dSum"></p>
   <label class="f"><span>Označení kabelu</span><div class="in"><input id="cName" maxlength="60"></div></label>
   <div class="two"><label class="f"><span>Odkud</span><div class="in"><input id="cFrom" maxlength="80" placeholder="např. RH"></div></label><label class="f"><span>Kam</span><div class="in"><input id="cTo" maxlength="80" placeholder="např. RFVE1"></div></label></div>
   <label class="f"><span>Projekt</span><div class="in"><input id="cProj" list="projs" maxlength="80"></div><datalist id="projs"></datalist></label>
   <div class="acts"><button class="b go" id="dOk" type="submit">Uložit kabel</button><button class="b" id="dNo" type="button">Zrušit</button></div></form></dialog>
 <div id="tip" role="tooltip" hidden></div>
 <div id="toast" role="status"></div>
-<script src="engine.js"></script><script src="picture.js"></script><script src="app.js"></script>
+<script src="engine.js"></script><script src="picture.js"></script><script src="section.js"></script><script src="app.js"></script>
 </body></html>

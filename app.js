@@ -2,7 +2,7 @@
 const K = window.Kabely, $ = i => document.getElementById(i), F = K.fmt, num = K.num, draw3 = window.kresba;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const mem = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-const VER = '0.2.1';
+const VER = '0.3.0';
 const FS = ['16', '25', '35', '50', '70', '95', '120', '150', '185', '240'], FN = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const base = s => s?.sys === 'dc' ? K.DEFAULT_DC : K.DEFAULT;
 const clean = s => { const D = base(s), dc = D.sys === 'dc', o = { ...D }; if (s && typeof s === 'object') for (const k in o) if (typeof s[k] === 'string') o[k] = s[k]; if (!K.FAMILIES[o.fam] || !!K.FAMILIES[o.fam].dc !== dc) o.fam = D.fam; if (!K.METHODS[o.met] || (dc && (o.met === 'A2' || o.met === 'B2'))) o.met = D.met; o.oth = '0'; o.lay = '1'; if (dc && s.fam && typeof s.gap !== 'string') o.gap = 'pair'; if (s?.fam && typeof s.char !== 'string') o.char = 'C';   // kabely uložené před verzí 8.1 zůstávají, jak byly
@@ -35,7 +35,7 @@ const opts = (el, list, v) => { el.innerHTML = list.map(([a, b]) => `<option val
 const TILE = { D2: 'Přímo v zemi', D1: 'V chráničce v zemi', E: 'Děrovaný žlab', L: 'Kabelový žebřík', U: 'Neděrovaný žlab', C: 'Na stěně', B2: 'V trubce nebo kanálu' };
 const place = m => TILE[m] || K.METHODS[m].name;   // způsob A2 se už nenabízí, dříve uložené kabely se ale spočítají
 const tile = (k, dc) => draw3({ W: 120, H: 80, met: k, sp: Object.keys(K.METHODS[k].sp)[0], n: 1, oth: 0, D: 40, form: dc ? '1' : '4', single: dc, dc, each: dc && isEach(), mat: 'Cu', S: 50, Spe: 50, mini: 1 });
-$('tiles').innerHTML = Object.entries(TILE).map(([k, t]) => `<label class="${K.METHODS[k].env === 'soil' ? 'out' : ''}"><input type="radio" id="met-${k}" name="met" data-k="met" value="${k}"><span><svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${tile(k, false)}</svg>${t}</span></label>`).join('');
+$('tiles').innerHTML = Object.entries(TILE).map(([k, t]) => `<label title="${t}" class="${K.METHODS[k].env === 'soil' ? 'out' : ''}"><input type="radio" id="met-${k}" name="met" data-k="met" value="${k}"><span><svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${tile(k, false)}</svg><em>${t}</em></span></label>`).join('');
 let tiled = 'false';
 opts($('fs'), FS.map(x => [x, x + ' mm²']), st.fs); opts($('fn'), FN.map(x => [x, x + ' ×']), st.fn);
 const isTr = v => !!K.TRAFO[v] || v === 'vl';
@@ -54,36 +54,34 @@ function normal() { if (!sps()[st.sp]) st.sp = K.spKeys(sps())[0]; }
 function syncForm() {
   const f = K.FAMILIES[st.fam], m = K.METHODS[st.met], dc = isDC(), one = !dc && st.U === '230', p = parts(), r = last;
   seg('segSys', 'sys', [['ac', 'AC'], ['dc', 'DC']]);
-  for (const i of ['segU', 'fCos', 'segMat', 'segForm', 'm3']) $(i).hidden = dc; $('met-B2').parentNode.hidden = dc; if (tiled !== dc + st.gap) { tiled = dc + st.gap; for (const k in TILE) $('met-' + k).parentNode.querySelector('svg').innerHTML = tile(k, dc); } $('fUdc').hidden = $('segDc').hidden = !dc;
+  for (const i of ['fU', 'fCos', 'fMat', 'fForm', 'fIso']) $(i).hidden = dc; $('met-B2').parentNode.hidden = dc; if (tiled !== dc + st.gap) { tiled = dc + st.gap; for (const k in TILE) $('met-' + k).parentNode.querySelector('svg').innerHTML = tile(k, dc); } $('fUdc').hidden = $('segDc').hidden = !dc;
   if (dc) seg('segDc', 'fam', Object.entries(DCF).map(([k, v]) => [k, ...v]));
-  $('lP').textContent = dc ? 'Výkon na straně DC' : 'Činný výkon P'; $('lIk').textContent = dc ? 'Zkratový proud baterie na svorkách kontejneru' : 'Zkratový proud Ik″ v rozvaděči, ze kterého kabel vede'; $('hIk').dataset.q = dc ? 'Uvádí ho datový list kontejneru. Jinak sečtěte zkratové proudy všech paralelních racků.' : 'Bývá v projektu rozvaděče. Když ho neznáte, zvolte Transformátor a kalkulačka ho spočítá.';
+  $('lP').textContent = dc ? 'Výkon DC' : 'Činný výkon P'; $('lIk').textContent = dc ? 'Ik baterie' : 'Ik″ v rozvaděči'; $('hIk').dataset.q = dc ? 'Zkratový proud na svorkách kontejneru. Uvádí ho datový list kontejneru. Jinak sečtěte zkratové proudy všech paralelních racků.' : 'Zkratový proud v rozvaděči, ze kterého kabel vede. Bývá v projektu rozvaděče. Když ho neznáte, zvolte Transformátor a kalkulačka ho spočítá.';
   $('hDu').dataset.q = dc ? 'Mezi baterií a střídačem se běžně volí 1 až 2 %. Počítá se tam i zpět.' : 'Není-li stanoveno jinak, u spotřebičů nejvýše 5 %, v budovách 4 %.';
-  const pl = dc ? [['auto', 'Navrhnout automaticky'], ['gBat', 'Pojistka gBat'], ['dcb', 'Jistič DC s nastavitelnou spouští']] : [['auto', 'Navrhnout automaticky'], ['mcb', 'Modulový jistič'], ['mccb', 'Výkonový jistič s nastavitelnou spouští'], ['gG', 'Pojistka gG']]; if ($('prot').options.length !== pl.length) opts($('prot'), pl, st.prot);
-  seg('segU', 'U', [['230', '230 V', '1 fáze'], ['400', '400 V', '3 fáze'], ['690', '690 V', '3 fáze'], ['800', '800 V', '3 fáze']]);
+  const pl = dc ? [['auto', 'Navrhnout'], ['gBat', 'Pojistka gBat'], ['dcb', 'Jistič DC']] : [['auto', 'Navrhnout'], ['mcb', 'Modulový jistič'], ['mccb', 'Výkonový jistič'], ['gG', 'Pojistka gG']]; if ($('prot').options.length !== pl.length) opts($('prot'), pl, st.prot);
   seg('segBy', 'view', [['P', 'kW'], ['I', 'A']], by());
   seg('segMat', 'mat', [['al', 'Hliník'], ['cu', 'Měď']], p.m);
-  seg('segIso', 'iso', [['pvc', 'PVC', '70 °C'], ['xlpe', 'XLPE, bezhalogenový', '90 °C']], p.i);
-  seg('segForm', 'form', one ? [['3', '3 žíly'], ['1', 'Jednožilové']] : [['4', '4 žíly'], ['5', '5 žil'], ['1', 'Jednožilové']], p.s ? '1' : one ? '3' : st.form === '3+' ? '4' : st.form);
+  seg('segIso', 'iso', [['pvc', 'PVC'], ['xlpe', 'XLPE']], p.i);
+  seg('segForm', 'form', one ? [['3', '3'], ['1', 'Jednožilové']] : [['4', '4'], ['5', '5'], ['1', 'Jednožilové']], p.s ? '1' : one ? '3' : st.form === '3+' ? '4' : st.form);
   $('fPen').hidden = p.s || one || st.form === '5'; seg('segPen', 'pen', [['4', 'Plný'], ['3+', 'Redukovaný']], st.form);
   const hint = dc ? (st.met === 'D2' && st.fam === 'dc-h1z' ? 'Přímo do země použijte jen H1Z2Z2-K určený výrobcem k uložení v zemi. Jinak zvolte chráničku nebo 2XY.' : '') : p.s ? (one ? 'Tři jednožilové kabely: L, N, PE.' : 'Čtyři jednožilové kabely: L1, L2, L3, PEN.') : !one && st.form !== '5' && r && !r.err && r.pick.c.Spe < (p.m === 'al' ? 16 : 10) ? `Čtvrtá žíla je pouze PE, vodič PEN je přípustný od ${p.m === 'al' ? '16 mm² Al' : '10 mm² Cu'}. Pro síť TN-S s vodičem N zvolte 5 žil.` : '';
   $('famHint').hidden = !hint; $('famHint').textContent = hint;
   $('fP').hidden = by() !== 'P'; $('fI').hidden = by() !== 'I';
-  document.querySelectorAll('#tiles input').forEach(e => { e.checked = e.value === st.met; });
-  const sl = sps(), ea = isEach(); $('fGap').hidden = !dc; if (dc) seg('segGap', 'gap', [['each', 'Mezera mezi všemi', 'lepší chlazení'], ['pair', 'Dvojice + a −', 'užší trasa']]); $('spLab').textContent = ea ? 'Mezera mezi kabely' : 'Uspořádání kabelů';
+  document.querySelectorAll('#tiles input').forEach(e => { e.checked = e.value === st.met; }); $('metName').textContent = place(st.met);
+  const sl = sps(), ea = isEach(); $('fGap').hidden = !dc; if (dc) seg('segGap', 'gap', [['each', 'Mezera mezi všemi', 'lepší chlazení'], ['pair', 'Dvojice + a −', 'užší trasa']]); $('spLab').textContent = ea || ['soil'].includes(m.env) ? 'Mezi kabely' : 'Uspořádání';
   opts($('sp'), K.spKeys(sl).map(k => [k, sl[k]]).map(([k, v]) => [k, v[0].toUpperCase() + v.slice(1)]), st.sp);
   $('fSp').hidden = Object.keys(sl).length < 2 || (!ea && !!r && !r.err && r.n < 2); $('fTw').hidden = !m.tray;
   const gnd = dc && m.env === 'soil', own = gnd && st.sp === 'x', bed = gnd && st.rho === 'z';
-  $('fGx').hidden = !own; $('fWt').hidden = $('fCy').hidden = $('gndNote').hidden = !gnd; $('fBed').hidden = !bed; { const vis = ['fSp', 'fGx', 'fWt', 'fTw'].filter(i => !$(i).hidden).length; $('geo').hidden = !vis; $('geo').classList.toggle('two', vis > 1); $('geo').classList.toggle('own', own); }
-  const zo = $('rho').querySelector('[value=z]'); if (gnd && !zo) $('rho').insertAdjacentHTML('beforeend', '<option value="z">Stabilizovaný zásyp s doloženým odporem</option>'); else if (!gnd && zo) zo.remove();
+  $('fGx').hidden = !own; $('fWt').hidden = $('fCy').hidden = $('gndNote').hidden = !gnd; $('fBed').hidden = !bed;
+  const zo = $('rho').querySelector('[value=z]'); if (gnd && !zo) $('rho').insertAdjacentHTML('beforeend', '<option value="z">Zásyp s doloženým odporem</option>'); else if (!gnd && zo) zo.remove();
   $('twLab').textContent = st.met === 'L' ? 'Šířka žebříku' : 'Šířka žlabu'; $('hRho').dataset.q = bed ? 'Zásyp vyplňuje jen výkop. Půda okolo něj se počítá 2,5 K·m/W, základ normy.' : 'Bez průzkumu nechte 2,5 K·m/W, základ normy. V trvale vlhké půdě vyjde menší průřez.';
   $('fSoil').hidden = $('fRho').hidden = m.env !== 'soil'; $('fAir').hidden = m.env !== 'air';
   const lv = !dc && (st.U === '230' || st.U === '400'), sm = isTr(st.src) ? 'tr' : st.src; if (sm === 'tr') trv = st.src;
-  opts($('src'), [...(lv ? Object.keys(K.TRAFO).map(k => [k, `22/0,4 kV, ${k} kVA`]) : []), ['vl', lv ? 'Jiný transformátor' : `Transformátor s výstupem ${st.U} V`]], lv || trv === 'vl' ? trv : 'vl');
-  seg('segSrc', 'srcm', [['none', 'Neposuzovat'], ['ik', dc ? 'Zadat zkratový proud' : 'Zadat Ik″'], ...(dc ? [] : [['tr', 'Transformátor']])], sm);
+  opts($('src'), [...(lv ? Object.keys(K.TRAFO).map(k => [k, `${k} kVA, 22/0,4 kV`]) : []), ['vl', lv ? 'Jiný transformátor' : `Výstup ${st.U} V`]], lv || trv === 'vl' ? trv : 'vl');
+  $('zkOff').hidden = sm !== 'none'; $('zkOn').hidden = sm === 'none'; $('fSm').hidden = dc; if (sm !== 'none') seg('segSrc', 'srcm', [['tr', 'Trafo'], ['ik', 'Ik″']], sm);
   $('fIk').hidden = sm !== 'ik'; $('fSrc').hidden = $('fFl').hidden = sm !== 'tr'; $('fOwn').hidden = st.src !== 'vl'; $('fFd').hidden = sm !== 'tr' || !(num(st.fl) > 0);
   $('ikOut').hidden = sm !== 'tr' || !r?.src; if (r?.src) $('ikOut').textContent = nb(`Zkratový proud v rozvaděči Ik″ = ${F(r.src.Ik / 1000, 1)} kA.`);
-  $('s5').textContent = sm === 'none' ? 'Neposuzuje se' : sm === 'tr' ? `Transformátor ${F(num(st.src === 'vl' ? st.ts : st.src))} kVA${r?.src ? `, Ik″ = ${F(r.src.Ik / 1000, 1)} kA` : ''}` : num(st.ik) > 0 ? `${dc ? 'Ik' : 'Ik″'} = ${F(num(st.ik), 2)} kA` : dc ? 'Chybí zkratový proud' : 'Chybí Ik″';
-  if (r && !r.err) { const P = r.prot, m = !!P.ii; $('inLab').textContent = m ? 'Nastavený proud Ir' : 'Jmenovitý proud In'; $('In').placeholder = `automaticky ${F(P.In)}`; $('fChar').hidden = P.type !== 'mcb'; $('fIi').hidden = $('fTd').hidden = !m || !r.src; if (m) $('ii').placeholder = `automaticky ${F(r.pick.ii || 10, 1)}`; }
+  if (r && !r.err) { const P = r.prot, m = !!P.ii; $('inLab').textContent = m ? 'Nastavený Ir' : 'Jmenovitý In'; $('In').placeholder = `návrh ${F(P.In)}`; $('fChar').hidden = P.type !== 'mcb'; $('fIi').hidden = $('fTd').hidden = !m || !r.src; if (m) $('ii').placeholder = `návrh ${F(r.pick.ii || 10, 1)}`; }
   document.querySelectorAll('#form input[data-k]:not([type=radio]),#form select').forEach(e => { if (e.id === 'src' && !isTr(st.src)) return; if (e !== document.activeElement || e.tagName === 'SELECT') e.value = st[e.dataset.k]; });
   const free = { ...st, pin: '' }, nat = K.solve(free), core = x => x.name.replace(/^.* /, '');
   pins = new Map(nat.err ? [] : nat.sizes.filter(x => !x.na).map(x => [x.S, K.solve({ ...st, pin: String(x.S) })]));
@@ -91,13 +89,9 @@ function syncForm() {
   $('pin').value = st.pin;
   opts($('n'), [['auto', r && !r.err ? `Návrh: ${st.n === 'auto' ? r.n : nat.err ? 1 : K.solve({ ...st, n: 'auto' }).n || 1}` : 'Návrh'], ...Array.from({ length: dc && m.env === 'soil' ? 20 : Math.max(12, +st.n || 0) }, (_, i) => [String(i + 1), String(i + 1)])], st.n);
   $('nLab').textContent = dc ? 'Kabelů na pól' : p.s ? 'Počet svazků' : 'Počet kabelů';
-  $('s1').textContent = dc ? `ΔU max. ${st.du} %${gnd && st.cy ? `, plný proud ${st.cy} h denně` : ''}` : `cos φ ${st.cos}, ΔU max. ${st.du} %`;
-  $('s2').textContent = nb([m.env === 'soil' ? `půda ${st.tSoil} °C, ${soilTx()}` : `vzduch ${st.tAir} °C`].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()));
-  $('s3').textContent = `${p.i === 'pvc' ? 'PVC' : 'XLPE bezhalogenový'}, ${!p.s && !one && st.form === '3+' ? 'redukovaný PEN, ' : ''}`.replace(/, $/, '');
-  $('s4').textContent = nb(r && !r.err ? (st.prot === 'auto' && !st.In ? 'Automaticky, ' : '') + r.prot.label : (PROT[st.prot] || (st.In ? 'ručně' : 'Automaticky')).replace(/^./, c => c.toUpperCase()) + (st.In ? `, ${st.In} A` : ''));
   document.querySelectorAll('.in.err').forEach(e => e.classList.remove('err')); document.querySelectorAll('.emsg').forEach(e => e.remove());
   if (r?.err && (r.at === 'td' || r.at === 'ii')) $('fIi').hidden = $('fTd').hidden = false;
-  if (r?.err && r.at && $(r.at)) { const w = $(r.at).closest('.in') || $(r.at); w.classList.add('err'); w.insertAdjacentHTML('afterend', `<span class="emsg">${esc(r.err)}</span>`); const d = w.closest('details'); if (d) d.open = true; }
+  if (r?.err && r.at && $(r.at)) { const w = $(r.at).closest('.in') || $(r.at); w.classList.add('err'); w.insertAdjacentHTML('afterend', `<span class="emsg">${esc(r.err)}</span>`); }
   $('demo').hidden = !!editing || JSON.stringify(st) !== JSON.stringify({ ...base(st), I: st.I });
   $('edit').hidden = !editing; if (editing) { const x = rows.find(q => q.id === editing); $('edit').innerHTML = `Upravujete kabel <b>${esc(x?.name || '…')}</b>. <button class="link" type="button" id="stopE">Ukončit úpravy</button>`; $('stopE').onclick = () => { editing = null; update(); focusR(); }; }
 }
@@ -132,14 +126,40 @@ $('form').addEventListener('input', onForm); $('form').addEventListener('submit'
 $('reset').onclick = () => { const old = { ...st }, oe = editing; st = { ...base(st) }; editing = null; hold = false; for (const i in keep) delete keep[i]; update(); go('vypocet'); toast('Zadání bylo vráceno na výchozí hodnoty.', 'Vrátit', () => { st = old; editing = oe; update(); }); };
 
 /* ---------- výsledek ---------- */
+/* značky jednopólového schématu; x, y je střed čáry */
+const SYM = {
+  brk: (x, y) => `<path d="M${x - 5} ${y - 5}l10 10m0-10l-10 10M${x + 42} ${y}L${x + 5} ${y - 17}" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="${x + 42}" cy="${y}" r="3.2" fill="var(--ink)"/>`,
+  fuse: (x, y) => `<rect x="${x}" y="${y - 8}" width="42" height="16" fill="var(--cv)" stroke="var(--ink)" stroke-width="2"/><path d="M${x} ${y}h42" stroke="var(--ink)" stroke-width="2"/>`,
+  load: (x, y) => `<rect x="${x}" y="${y - 16}" width="32" height="32" rx="2" fill="var(--cv)" stroke="var(--ink)" stroke-width="2"/><path d="M${x} ${y + 16}l32-32v32z" fill="var(--ink)"/>`,
+  inv: (x, y) => `<rect x="${x}" y="${y - 16}" width="32" height="32" rx="2" fill="var(--cv)" stroke="var(--ink)" stroke-width="2"/><path d="M${x} ${y + 16}l32-32M${x + 5} ${y - 9}h10m-10 4h10M${x + 16} ${y + 9}q3-6 6 0t6 0" fill="none" stroke="var(--ink)" stroke-width="1.7"/>`,
+  bat: (x, y) => `<path d="M${x} ${y - 16}v32M${x + 8} ${y - 8}v16M${x + 16} ${y - 16}v32M${x + 24} ${y - 8}v16" stroke="var(--ink)" stroke-width="2.4"/><path d="M${x + 24} ${y}h6" stroke="var(--ink)" stroke-width="2"/>`,
+  tr: (x, y) => `<g fill="none" stroke="var(--ink)" stroke-width="2"><circle cx="${x}" cy="${y}" r="12"/><circle cx="${x + 15}" cy="${y}" r="12"/></g>` };
+const isFuse = P => P?.type === 'gG' || P?.type === 'gBat';
 function picture() {
-  const r = last, svg = $('svg'), W = svg.clientWidth, H = svg.clientHeight; if (!W) return; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  $('art').classList.toggle('out', K.METHODS[st.met].env === 'soil');
-  const p = parts(), one = !isDC() && st.U === '230', ok = r && !r.err, c = ok ? r.pick.c : { D: 40, S: 50, Spe: 50 };
-  svg.innerHTML = draw3({ W, H, met: st.met, sp: ok ? r.sp : st.sp, gap: ok ? r.pick.gap : 0, trench: ok && r.fit ? `${F(r.fit.W / 10)} cm${r.fit.ok ? '' : `, potřeba ${F(Math.ceil(r.fit.need / 10))} cm`}` : '', slim: ok && !!r.fit && !r.fit.ok, n: ok ? r.n : 1, oth: 0, own: ok && r.plan ? r.plan.T : 1, per: ok && r.plan ? r.plan.m : 0, trayW: ok && r.plan ? r.plan.width : 0, box: ok && st.met === 'B2' && !!tube(c.D, r.n).box, D: c.D, form: ok ? c.form : p.s ? '1' : one ? '3' : st.form, single: p.s, one, dc: isDC(), each: ok ? r.each : isEach(), mat: p.m === 'cu' ? 'Cu' : 'Al', S: c.S, Spe: c.Spe });
-  svg.setAttribute('aria-label', `Schéma uložení: ${place(st.met)}${ok ? `, počet kabelů ${r.pick.pieces}` : ''}`);
+  const r = last, W = Math.round($('sld').clientWidth); if (!W) return;
+  const p = parts(), dc = isDC(), one = !dc && st.U === '230', ok = r && !r.err, c = ok ? r.pick.c : { D: 40, S: 50, Spe: 50 }, big = W >= 720, bad = ok && !r.pick.ok;
+  /* jednopólové schéma: kabely se sem nekreslí po jednom, jejich počet je u čáry */
+  const y = 38, tr = ok && !!r.src?.Sn, x0 = big ? 26 : 14, bus = tr ? x0 + 62 : dc ? x0 : x0 + 6, xb = Math.round(big ? W * .23 : Math.max(bus + 34, W * .24)), xc = xb + 42 + (big ? Math.round(W * .05) : 16), xl = Math.round(big ? W * .83 : W - 50), xm = (xc + xl) / 2;
+  let g = `<path d="M${dc ? x0 + 30 : bus} ${y}H${xb}M${xb + 42} ${y}H${xc}M${xl - (big ? 24 : 12)} ${y}H${xl}" stroke="var(--ink)" stroke-width="2"/>` + (tr ? `<path d="M${x0 + 27} ${y}H${bus}" stroke="var(--ink)" stroke-width="2"/>` + SYM.tr(x0 + 12, y) : '') + (dc ? SYM.bat(x0, y) : `<path d="M${bus} ${y - 24}v48" stroke="var(--ink)" stroke-width="6"/>`);
+  g += (ok && isFuse(r.prot) || !ok && /^g/.test(st.prot) ? SYM.fuse : SYM.brk)(xb, y) + `<path d="M${xc} ${y}H${xl - (big ? 24 : 12)}" stroke="var(--${bad ? 'badbar' : 'blue'})" stroke-width="5"/>` + (dc ? SYM.inv : SYM.load)(xl, y);
+  if (ok && r.pick.pieces > 1) g += `<path d="M${xm - 7} ${y + 12}l14-24" stroke="var(--ink)" stroke-width="2"/><text x="${xm + 11}" y="${y - 10}" class="dt">${r.pick.pieces}×</text>`;
+  $('sld').classList.toggle('sm', !big); $('slS').setAttribute('viewBox', `0 0 ${W} 84`); $('slS').innerHTML = g;
+  const L = [[x0, xb - x0 - 14, 'qLoad', dc ? 'Baterie' : 'Rozvaděč', dc ? `od ${st.U} V DC` : `${st.U} V, ${one ? '1 fáze' : '3 fáze'}`]];
+  if (ok && r.src) L[0] = [x0, xb - x0 - 14, 'qSc', dc ? 'Baterie' : tr ? `Trafo ${F(r.src.Sn)} kVA` : 'Rozvaděč', `${dc ? 'Ik' : 'Ik″'} = ${F(r.src.Ik / 1000, 1)} kA`];
+  L.push([xb, xc - xb - 8 + (big ? Math.round(W * .03) : 0), 'qProt', ...(ok ? [protName(r.prot).split(', ')[0], r.prot.label.split(', ')[1] || ''] : ['Jištění', ''])], [xc + (big ? Math.round(W * .03) : 0), xl - xc - Math.round(W * .05), 'qCab', ok ? show(r.n, r.pick) : 'Kabel', `${ok ? F(r.len, 1) : st.len || '–'} m, ${place(st.met).replace(/^./, q => q.toLowerCase())}`], [xl, W - xl - 8, 'qLoad', dc ? 'Střídač' : 'Zátěž', ok ? `${F(r.PkW, 1)} kW, ${F(r.IB, 1)} A` : '–']);
+  $('slL').innerHTML = L.map(([x, w, q, a, b]) => `<button type="button" data-q2="${q}" title="Upravit" style="--x:${x}px;--w:${w}px"><b>${esc(nb(a))}</b>${b ? `<small>${esc(nb(b))}</small>` : ''}</button>`).join('');
+  $('sld').style.paddingBottom = big ? Math.max(...[...$('slL').children].map(e => e.offsetHeight)) + 8 + 'px' : '';
+  /* řez uložením */
+  const M = K.METHODS[st.met], t = ok && st.met === 'B2' || st.met === 'A2' ? tube(c.D, ok ? r.n : 1) : null, svg = $('svg');
+  const z = window.rez({ W, met: st.met, sp: ok ? r.sp : st.sp, gap: ok ? r.pick.gap : 0, trench: ok && r.fit ? `${F(r.fit.W / 10)} cm${r.fit.ok ? '' : `, potřeba ${F(Math.ceil(r.fit.need / 10))} cm`}` : '', slim: ok && !!r.fit && !r.fit.ok, n: ok ? r.n : 1, T: ok && r.plan ? r.plan.T : 1, m: ok && r.plan ? r.plan.m : 1, width: ok && r.plan ? r.plan.width : 200, tube: t?.d, box: t?.box, D: c.D, form: ok ? c.form : p.s ? '1' : one ? '3' : st.form, single: p.s, one, dc, each: ok ? r.each : isEach(), mat: p.m === 'cu' ? 'Cu' : 'Al' });
+  svg.setAttribute('viewBox', `0 0 ${W} ${z.H}`); svg.style.height = z.H + 'px'; svg.innerHTML = z.svg; svg.style.marginTop = M.env === 'soil' && W > 700 ? '-30px' : '';
+  $('secN').textContent = nb(place(st.met) + (ok && r.plan ? `, ${r.plan.T > 1 ? r.plan.T + ' × ' : ''}${r.plan.width} mm` : ''));
+  svg.setAttribute('aria-label', `Řez uložením: ${place(st.met)}${ok ? `, počet kabelů ${r.pick.pieces}` : ''}`);
 }
-const ro = new ResizeObserver(picture); ro.observe($('svg'));
+let seenW = 0; const ro = new ResizeObserver(() => { const w = Math.round($('sld').clientWidth); if (w && w !== seenW) { seenW = w; picture(); } }); ro.observe($('sld'));
+$('slL').onclick = e => { const q = e.target.closest('button')?.dataset.q2; if (!q) return; const b = $(q), f = [...b.querySelectorAll('input:not([type=radio]),select')].find(i => i.offsetParent); reveal(b); f?.focus({ preventScroll: true }); };
+/* na širší obrazovce se posouvá jen panel zadání, výsledek zůstává na místě */
+function reveal(e) { const f = $('form'); if (getComputedStyle(f).position !== 'sticky') return e.scrollIntoView({ block: 'center' }); const a = e.getBoundingClientRect(), b = f.getBoundingClientRect(); f.scrollTop += a.top - b.top - Math.max(8, (b.height - a.height) / 2); }
 const show = (n, x) => cut(n, x).replace(/-/g, '\u2011').replace(/(\d) × /g, '$1\u00a0× ').replace(/ (\S+)$/, '\u00a0$1');
 function describe(r) {
   const x = r.pick, p = parts(), s = F(x.S, 1), k = r.one ? 3 : 4, jadra = p.m === 'al' ? 'hliníková jádra' : 'měděná jádra', izo = p.i === 'pvc' ? 'izolace PVC' : 'izolace XLPE, bezhalogenové provedení';
@@ -170,7 +190,6 @@ const Fd = v => F(Math.floor(v * 10 + 1e-6) / 10, 1);   // dolů, aby zaokrouhle
 const icu = r => { const k = r.pick.Ik0 / 1000 - .001; return (r.prot.type === 'mcb' ? [6, 10] : r.dc ? [25, 36, 50, 70, 100, 150, 250] : [16, 25, 36, 50, 65, 80, 100]).find(v => v >= k) || Math.ceil(k); };
 const ecoS = r => { if (!r.eco) return 0; const a = r.sizes.filter(s => !s.na); return a.reduce((b, s) => Math.abs(s.S - r.eco) < Math.abs(b.S - r.eco) ? s : b).S; };
 const ecoLine = r => { const S = ecoS(r); if (!S) return ''; return `<small>${S > r.pick.S ? `Hospodárný průřez podle ČSN 34 1610 je ${F(S, 1)} mm². <button class="link" type="button" id="useEco">Použít</button>` : 'Průřez vyhovuje i z hlediska hospodárnosti.'}</small>`; };
-const opened = new Map();
 function check(c, r) {
   const x = r.pick, P = r.prot, fuse = P.type === 'gG' || P.type === 'gBat', dev = fuse ? 'pojistky' : 'jističe', I = P.ii ? 'Ir' : 'In', st2 = ok => ok ? 'vyhovuje' : 'nevyhovuje';
   if (c.id === 'iz') { if (P.In < r.IB - 1e-9) return [`Jmenovitý proud ${dev} nevyhovuje`, `${I} = ${F(P.In)} A < IB = ${F(r.IB, 1)} A.`]; return [`Proudová zatížitelnost ${st2(c.ok)}`, c.ok ? `IB = ${F(r.IB, 1)} A ≤ ${I} = ${F(P.In)} A ≤ Iz = ${Fd(x.Iz)} A. Provozní teplota jádra při IB přibližně ${F(x.temp)} °C, dovoleno ${r.tmax} °C.` : `Iz = ${Fd(x.Iz)} A, pro ${I} = ${F(P.In)} A je nutné Iz ≥ ${F(P.need, 1)} A.`]; }
@@ -213,26 +232,28 @@ function variants() {
 }
 let vs = [];
 function render() {
-  const r = last, bad = !!r.err; $('alt').hidden = true; for (const i of ['facts', 'ckBox', 'varBox', 'd1', 'save', 'copy']) $(i).hidden = bad; $('fix').hidden = true; 
+  const r = last, bad = !!r.err; $('alt').hidden = true; for (const i of ['kpi', 'bt', 'd1']) $(i).hidden = bad; $('fix').hidden = true; buttons();
   const hand = [st.prot !== 'auto' ? PROT[st.prot] : '', num(st.In) > 0 ? `jištění ${st.In} A` : '', !isDC() && st.char !== 'B' && (bad || r.prot.type === 'mcb') ? `charakteristika ${st.char}` : '', !bad && r.src && r.prot.ii && num(st.ii) > 0 ? `Ii ${st.ii} × Ir` : '', !bad && r.src && r.prot.ii && num(st.td) > 0 ? `zpoždění ${st.td} s` : '', st.n !== 'auto' ? grp(num(st.n)) : '', !bad && r.pinned ? `průřez ${F(num(st.pin), 1)} mm²` : ''].filter(Boolean);
   $('man').hidden = !hand.length; $('manT').textContent = `Ručně zvoleno: ${hand.join(', ')}.`;
-  if (bad) { $('pill').className = 'pill wait'; const no = r.at === 'met' ? 'Nepodporovaná kombinace' : r.at && String(st[r.at === 'Udc' ? 'U' : r.at] ?? '').trim() !== '' ? 'Neplatné zadání' : 'Neúplné zadání'; $('pill').innerHTML = ICO.inf + no; $('name').textContent = r.err; $('name').className = 'msg'; $('desc').textContent = 'Výsledek se zobrazí po úpravě zadání.'; $('dSt').textContent = no; $('dSt').style.color = 'var(--wait)'; $('dNm').textContent = r.err; if (r.at) { $('fix').hidden = false; const multi = r.at === 'met' && parts().s; $('fix').textContent = multi ? 'Použít vícežilový kabel' : 'Upravit zadání'; $('fix').onclick = () => { if (multi) { const q = parts(); st.fam = famKey(q.m, q.i, false); update(); return focusR(); } const e = $(r.at === 'met' ? 'met-' + st.met : r.at); const d = e.closest('details'); if (d) d.open = true; e.focus(); }; } return; }
+  if (bad) { $('pill').className = 'pill wait'; const no = r.at === 'met' ? 'Nepodporovaná kombinace' : r.at && String(st[r.at === 'Udc' ? 'U' : r.at] ?? '').trim() !== '' ? 'Neplatné zadání' : 'Neúplné zadání'; $('pill').innerHTML = ICO.inf + no; $('name').textContent = r.err; $('name').className = 'msg'; $('desc').hidden = false; $('desc').textContent = 'Výsledek se zobrazí po úpravě zadání.'; $('dSt').textContent = no; $('dSt').style.color = 'var(--wait)'; $('dNm').textContent = r.err; if (r.at) { $('fix').hidden = false; const multi = r.at === 'met' && parts().s; $('fix').textContent = multi ? 'Použít vícežilový kabel' : 'Upravit zadání'; $('fix').onclick = () => { if (multi) { const q = parts(); st.fam = famKey(q.m, q.i, false); update(); return focusR(); } const e = $(r.at === 'met' ? 'met-' + st.met : r.at); reveal(e); e.focus({ preventScroll: true }); }; } return; }
   const x = r.pick, skip = !r.src, tr = r.src?.Sn ? r.src.Sn * 1000 / (Math.sqrt(3) * (r.one ? 400 : r.U)) : 0, slim = !!r.fit && !r.fit.ok, low = tr > 0 && r.IB > tr, part = x.ok && r.src && x.checks.some(c => c.info);
   $('pill').className = 'pill' + (!x.ok ? ' bad' : low || part || slim ? ' wait' : ''); $('pill').innerHTML = x.ok ? (slim ? ICO.inf + 'Kabel vyhovuje, výkop je úzký' : low ? ICO.inf + 'Kabel vyhovuje, transformátor přetížen' : part ? ICO.inf + 'Kabel vyhovuje, jistič nestačí na zkrat' : '') || ICO.ok + 'Vyhovuje' : ICO.bad + 'Nevyhovuje';
-  $('name').textContent = show(r.n, x); $('name').className = $('name').textContent.length > 17 ? 'long' : ''; $('desc').textContent = nb(describe(r));
+  $('name').textContent = show(r.n, x); $('name').className = '';
+  { const f = x.checks.find(c => !c.info && !c.ok); $('desc').textContent = f ? nb(check(f, r).join(': ') ) : ''; }
   $('dSt').textContent = !x.ok ? 'Nevyhovuje' : slim ? 'Vyhovuje, výkop je úzký' : 'Vyhovuje'; $('dSt').style.color = !x.ok ? 'var(--bad)' : slim ? 'var(--wait)' : 'var(--ok)'; $('dNm').textContent = show(r.n, x);
-  $('save').textContent = editing ? 'Uložit změny' : 'Uložit do listiny'; $('save').className = 'b' + (x.ok ? ' go' : '');
+  $('save').textContent = editing ? 'Uložit změny' : 'Uložit do seznamu';
   if (!x.ok) { const a = r.best ? r : K.solve({ ...st, n: 'auto', pin: '' }); if (!a.err && a.best) { $('fix').hidden = false; $('fix').textContent = `Použít ${cut(a.n, a.best)}`; $('fix').onclick = () => { if (!r.best) st.n = 'auto'; st.pin = ''; update(); focusR(); }; } else $('desc').textContent += ' ' + (a.adv || r.adv || ''); }
+  $('desc').hidden = !$('desc').textContent.trim();
   const plan = r.fit && !r.fit.ok && x.ok ? K.fitPlan(st, r) : null, calcTx = r.calc ? `Výpočet podle ČSN IEC 60287, ne tabulka${!r.bed && r.rhoC < 2.5 ? '. Platí, jen když půda nevyschne' : ''}` : '', fitTx = r.fit ? (r.fit.ok ? `Potřebná šířka ${F(Math.ceil(r.fit.need / 10))} cm, výkop ${F(r.fit.W / 10)} cm.` : `Do výkopu ${F(r.fit.W / 10)} cm se nevejde, je třeba ${F(Math.ceil(r.fit.need / 10))} cm. ${r.fit.max >= 0 ? `Největší možná mezera je ${F(Math.floor(r.fit.max) / 10, 1)} cm${plan && !plan.same ? ', s ní kabel nevyhoví' : ''}.` : 'Nevejde se ani bez mezer.'}${plan ? '' : ' V této šířce nevyhoví žádné uspořádání.'}`) : '';
   const h = howTo(r), P = protName(r.prot), sub = (a, c = '') => { const t = a.filter(Boolean).join(' '); return t ? `<small class="${c}">${esc(nb(t))}</small>` : ''; };
   /* vysvětlivky k řádkům přehledu, pod otazníkem */
-  const WHY = a => ({ 'Uložení': r.calc ? `Pro ${r.bed ? 'doložený zásyp' : 'vlastní mezeru'} norma tabulku nemá, zatížitelnost se proto počítá podle ČSN IEC 60287. ${r.bed ? 'Půda okolo výkopu má 2,5 K·m/W.' : `Vychází obvykle o něco výš než tabulky, srovnání je v Podrobnostech výpočtu.${r.rhoC < 2.5 ? ' Trvale zatížené kabely půdu vysušují. Není-li trvale vlhká, počítejte s 2,5 K·m/W.' : ''}`}` : '', 'Cyklický provoz': r.cyc ? `Kolik kabely unesou, když plný proud teče jen ${F(r.cyc.h, 1)} h denně, podle IEC 60853. Půda se mezitím ochladí.${r.cyc.air ? ' Hodnotu omezuje krátký úsek na vzduchu u kontejneru a střídače.' : ''} Posouzení platí pro trvalé zatížení, Iz = ${Fd(x.Iz)} A.` : '' })[a] || '';
+  const WHY = a => ({ 'Uložení': r.calc ? `Pro ${r.bed ? 'doložený zásyp' : 'vlastní mezeru'} norma tabulku nemá, zatížitelnost se proto počítá podle ČSN IEC 60287. ${r.bed ? 'Půda okolo výkopu má 2,5 K·m/W.' : `Vychází obvykle o něco výš než tabulky, srovnání je v Postupu výpočtu.${r.rhoC < 2.5 ? ' Trvale zatížené kabely půdu vysušují. Není-li trvale vlhká, počítejte s 2,5 K·m/W.' : ''}`}` : '', 'Cyklický provoz': r.cyc ? `Kolik kabely unesou, když plný proud teče jen ${F(r.cyc.h, 1)} h denně, podle IEC 60853. Půda se mezitím ochladí.${r.cyc.air ? ' Hodnotu omezuje krátký úsek na vzduchu u kontejneru a střídače.' : ''} Posouzení platí pro trvalé zatížení, Iz = ${Fd(x.Iz)} A.` : '' })[a] || '';
   const W = v => v < 1000 ? F(v, v < 10 ? 1 : 0) + ' W' : F(v / 1000, 2) + ' kW';
-  $('facts').innerHTML = [['Uložení', h[0], h[2] ? sub([h[2]], 'warn') : sub([`Způsob uložení ${way(r)}${r.each && r.plan ? `, mezera ${gapMm(r)} mm ${among(r)}` : ''}${calcTx ? `. ${calcTx}.` : ''}`]) + (fitTx ? sub([fitTx], r.fit.ok ? '' : 'warn') : '') + (plan ? `<button class="link" type="button" id="useGap">Použít ${plan.same ? '' : esc(cut(plan.n, plan.r.pick)) + ', '}mezeru ${F(plan.gx, 1)} cm</button>` : '')], ['Jištění', P, (r.prot.type === 'mccb' && r.prot.In <= 63 && r.U <= 400 && !(r.src?.Ik > 10001) ? sub(['Postačí modulový jistič.']) : r.src && r.prot.type === 'gG' ? sub([r.prot.swap ? `Modulový jistič na zkrat ${F(x.Ik0 / 1000, 1)} kA nestačí.` : '', `Vypínací schopnost aspoň ${icu(r)} kA.`]) : r.src && r.prot.type === 'mcb' && icu(r) <= 10 ? sub([`Vypínací schopnost aspoň ${icu(r)} kA.`]) : r.dc && !(r.src && r.prot.ii) ? sub([r.src ? `Vypínací schopnost aspoň ${icu(r)} kA DC.` : '']) : r.src && r.prot.ii ? sub([`Vypínací schopnost aspoň ${icu(r)} kA${r.dc ? ' DC' : ''}. Zkratovou spoušť Ii nastavte ${x.ii < 10 && !(num(st.ii) > 0) ? 'nejvýše ' : ''}na ${F(x.ii, 1)} × Ir.`]) : '') + (r.dc ? sub(['Jmenovité napětí podle nejvyššího napětí baterie.']) : '')], ...(r.src ? [['Zkrat', r.dc ? `${F(x.Ik0 / 1000, 1)} kA na baterii` : `${F(x.Ik0 / 1000, 1)} kA v rozvaděči`, sub([r.dc ? `Na konci kabelu ${F(x.Ik3e / 1000, 1)} kA, z vybité baterie ${F(x.Ik1 / 1000, 1)} kA.` : `Na konci kabelu ${F(x.Ik3e / 1000, 1)} kA, nejméně ${F(x.Ik1)} A při poruše.`])]] : []), ...(r.cyc ? [['Cyklický provoz', `Iz = ${F(Math.floor(r.cyc.Iz))} A`, sub([`${F(r.cyc.h, 1)} h denně, informativně. Pro zadaný proud ${r.cyc.ok ? 'postačuje' : 'nepostačuje'}.`])]] : []), ['Délka kabelu', `${F(r.len * x.pieces, 1)} m${x.pieces > 1 ? ` (${x.pieces} × ${F(r.len, 1)} m)` : ''}`, sub([`Hmotnost ${F(x.mass, x.mass < 10 ? 1 : 0)} kg`])], ['Ztráty', `${W(x.loss)} celkem`, sub([`${F(x.loss / r.PkW / 10, 1)} % přenášeného výkonu.${r.hours > 0 ? ` Za rok ${F(x.loss * r.hours / 1e6, x.loss * r.hours < 1e7 ? 2 : 1)} MWh.` : ''}`]) + ecoLine(r)]].map(([a, b, c]) => `<div><dt>${a}${WHY(a) ? ` <button type="button" class="qm" aria-label="Vysvětlivka" data-q="${esc(WHY(a))}">?</button>` : ''}</dt><dd>${esc(nb(b))}${c}</dd></div>`).join('');
+  $('kpi').innerHTML = [['Proud IB z Iz', `${F(r.IB, 1)} z ${Fd(x.Iz)} A`, x.checks.some(c => c.id === 'iz' && !c.ok)], ['Úbytek napětí', `${F(x.dUp, 2)} z ${F(r.du, 2)} %`, x.checks.some(c => c.id === 'du' && !c.ok)], ['Kabelu celkem', `${F(r.len * x.pieces, 1)} m`], ['Hmotnost', `${F(x.mass, x.mass < 10 ? 1 : 0)} kg`], ['Ztráty', W(x.loss)]].map(([a, b, c]) => `<div${c ? ' class="no"' : ''}><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  $('facts').innerHTML = [['Kabel', show(r.n, x), sub([describe(r)])], ['Uložení', h[0], h[2] ? sub([h[2]], 'warn') : sub([`Způsob uložení ${way(r)}${r.each && r.plan ? `, mezera ${gapMm(r)} mm ${among(r)}` : ''}${calcTx ? `. ${calcTx}.` : ''}`]) + (fitTx ? sub([fitTx], r.fit.ok ? '' : 'warn') : '') + (plan ? `<button class="link" type="button" id="useGap">Použít ${plan.same ? '' : esc(cut(plan.n, plan.r.pick)) + ', '}mezeru ${F(plan.gx, 1)} cm</button>` : '')], ['Jištění', P, (r.prot.type === 'mccb' && r.prot.In <= 63 && r.U <= 400 && !(r.src?.Ik > 10001) ? sub(['Postačí modulový jistič.']) : r.src && r.prot.type === 'gG' ? sub([r.prot.swap ? `Modulový jistič na zkrat ${F(x.Ik0 / 1000, 1)} kA nestačí.` : '', `Vypínací schopnost aspoň ${icu(r)} kA.`]) : r.src && r.prot.type === 'mcb' && icu(r) <= 10 ? sub([`Vypínací schopnost aspoň ${icu(r)} kA.`]) : r.dc && !(r.src && r.prot.ii) ? sub([r.src ? `Vypínací schopnost aspoň ${icu(r)} kA DC.` : '']) : r.src && r.prot.ii ? sub([`Vypínací schopnost aspoň ${icu(r)} kA${r.dc ? ' DC' : ''}. Zkratovou spoušť Ii nastavte ${x.ii < 10 && !(num(st.ii) > 0) ? 'nejvýše ' : ''}na ${F(x.ii, 1)} × Ir.`]) : '') + (r.dc ? sub(['Jmenovité napětí podle nejvyššího napětí baterie.']) : '')], ...(r.src ? [['Zkrat', r.dc ? `${F(x.Ik0 / 1000, 1)} kA na baterii` : `${F(x.Ik0 / 1000, 1)} kA v rozvaděči`, sub([r.dc ? `Na konci kabelu ${F(x.Ik3e / 1000, 1)} kA, z vybité baterie ${F(x.Ik1 / 1000, 1)} kA.` : `Na konci kabelu ${F(x.Ik3e / 1000, 1)} kA, nejméně ${F(x.Ik1)} A při poruše.`])]] : []), ...(r.cyc ? [['Cyklický provoz', `Iz = ${F(Math.floor(r.cyc.Iz))} A`, sub([`${F(r.cyc.h, 1)} h denně, informativně. Pro zadaný proud ${r.cyc.ok ? 'postačuje' : 'nepostačuje'}.`])]] : []), ['Délka kabelu', `${F(r.len * x.pieces, 1)} m${x.pieces > 1 ? ` (${x.pieces} × ${F(r.len, 1)} m)` : ''}`, sub([`Hmotnost ${F(x.mass, x.mass < 10 ? 1 : 0)} kg`])], ['Ztráty', `${W(x.loss)} celkem`, sub([`${F(x.loss / r.PkW / 10, 1)} % přenášeného výkonu.${r.hours > 0 ? ` Za rok ${F(x.loss * r.hours / 1e6, x.loss * r.hours < 1e7 ? 2 : 1)} MWh.` : ''}`]) + ecoLine(r)]].map(([a, b, c]) => `<div><dt>${a}${WHY(a) ? ` <button type="button" class="qm" aria-label="Vysvětlivka" data-q="${esc(WHY(a))}">?</button>` : ''}</dt><dd>${esc(nb(b))}${c}</dd></div>`).join('');
   if ($('useGap')) $('useGap').onclick = () => { st.gx = F(plan.gx, 1); st.sp = 'x'; st.n = String(plan.n); st.pin = String(plan.S); update(); focusR(); };
   if ($('useEco')) $('useEco').onclick = () => { if (st.n === 'auto' && r.n > 1) st.n = String(r.n); st.pin = String(ecoS(r)); update(); focusR(); };
-  /* v pořádku = jeden řádek; vysvětlení je otevřené jen tam, kde je potřeba něco udělat */
-  const row = (id, k, t, use, d) => `<details class="ck ${k}" data-ck="${id}" ${(opened.has(id + k) ? opened.get(id + k) : k !== '') ? 'open' : ''}><summary>${ICO[k || 'ok']}<span>${esc(t)}</span>${use == null ? '' : `<span class="bar"><i style="width:${Math.min(100, use * 100)}%"></i></span><span class="use num">${use > 9.99 ? '>999' : F(use * 100)} %</span>`}</summary><p class="num">${d}</p></details>`;
+  const row = (id, k, t, use, d) => `<div class="ck ${k}"><b>${esc(k ? t : t.replace(/ vyhovuje$/, ''))}</b>${use == null ? '' : `<span class="bar"><i style="width:${Math.min(100, use * 100)}%"></i></span><em>${use > 9.99 ? '>999' : F(use * 100)} %</em>`}<p>${d}</p></div>`;
   const av = r.sizes.filter(s => !s.na), least = av[0] === x && x.S > 1.5 && Math.max(...x.checks.filter(c => !c.info).map(c => c.use)) < .5;
   /* o průřezu rozhodlo odpojení při poruše: citlivější jistič je levnější než silnější kabel */
   const chB = !r.pinned && r.why === 'zs' && r.prot.type === 'mcb' && st.char !== 'B' ? K.solve({ ...st, char: st.char === 'D' ? 'C' : 'B' }) : null, gapA = r.dc && !r.each && !r.pinned && st.n === 'auto' ? K.solve({ ...st, gap: 'each', sp: K.spList(st.met, true)[st.sp] ? st.sp : spDef(st.met, true) }) : null, useG = gapA && !gapA.err && gapA.best && (!r.best || gapA.n < r.n) ? gapA : null, useB = chB && !chB.err && chB.best && (chB.n < r.n || chB.best.S < x.S) ? chB : null;
@@ -243,9 +264,9 @@ function render() {
     + x.checks.map(c => { const [t, d] = check(c, r), k = c.info ? 'inf' : c.ok ? '' : 'bad'; return [k === 'bad' ? 0 : 1, row(c.id, k, t, c.info || !Number.isFinite(c.use) ? null : c.use, esc(nb(d)) + (c.id === 'icn' ? ' <button class="link" type="button" id="goFuse">Použít pojistku</button>' : ''))]; }).sort((a, b) => a[0] - b[0]).map(a => a[1]).join('')
     + (skip ? row('src', 'opt', st.src === 'ik' ? 'Zkrat neposouzen, chybí zkratový proud' : 'Zkrat neposouzen', null, (r.dc ? 'Zadejte zkratový proud baterie.' : 'Zadejte transformátor nebo zkratový proud v rozvaděči.') + ' <button class="link" type="button" id="goSrc">Zadat</button>') : '');
   if ($('goFuse')) $('goFuse').onclick = () => { st.prot = 'gG'; st.In = ''; update(); focusR(); };
-  if (skip) $('goSrc').onclick = () => { if (isDC()) st.src = 'ik'; else if (st.src !== 'ik') st.src = K.TRAFO[trv] && +st.U <= 400 ? trv : 'vl'; $('m5').open = true; update(); const e = $(st.src === 'ik' ? 'ik' : 'src'); e.scrollIntoView({ block: 'center' }); e.focus({ preventScroll: true }); };
+  if (skip) $('goSrc').onclick = askSrc;
   vs = variants(); const sel = v => v.fam === st.fam && v.n === r.n && v.x.S === x.S; $('varBox').hidden = !vs.some(v => !sel(v));
-  $('vars').innerHTML = vs.map(v => `<button type="button" id="${v.id}" aria-pressed="${sel(v)}"><b>${esc(cut(v.n, v.x, v.x.name.replace(/^.* /, '')))}</b>${isDC() ? DCF[v.fam][0] : v.m === 'al' ? 'hliník' : 'měď'}, ztráty ${W(v.x.loss)}</button>`).join('');
+  $('vars').innerHTML = vs.map(v => `<button type="button" id="${v.id}" aria-pressed="${sel(v)}"><b>${esc(cut(v.n, v.x, v.x.name.replace(/^.* /, '')))}</b><span>${isDC() ? DCF[v.fam][0] : v.m === 'al' ? 'hliník' : 'měď'}, ${W(v.x.loss)}</span></button>`).join('');
   $('lay').textContent = nb([`Vnější průměr kabelu D = ${F(x.c.D, 1)} mm.`, r.dc ? `Nejvyšší dovolené napětí kabelu ${F(r.F.umax)} V DC.` : '', ...h[1], r.each || r.lays > 1 || r.n > 1 ? `Seskupení: ${r.g.src}.` : '', r.g.warn || '', 'Platí pro samostatnou trasu bez souběhu s jinými zatíženými kabely. Délka je bez montážní rezervy.'].filter(Boolean).join(' '));
   const tq = r.ref, near = r.calc && !r.bed ? ['125', '250', '500'].find(g => +g >= x.gap) : '', tab = near ? K.solve({ ...st, sp: near, n: String(r.n), pin: String(x.S), wt: '', cy: '' }) : null, tabI = tab && !tab.err && tab.n <= 20 && tab.pick.S === x.S ? tab.pick.Iz1 : 0;
   const iecTx = tq ? `Oteplení ${F(r.tmax - r.T0)} K, odpor jádra ${F(tq.R * 1000, 4)} Ω/km, tepelný odpor kabelu${st.met === 'D1' ? ' a chráničky' : ''} ${F(tq.Ti, 2)} a půdy ${F(tq.T4, 2)} K·m/W.` : '';
@@ -254,11 +275,14 @@ function render() {
   $('sizeHint').textContent = r.pinned ? 'Průřez je zvolen ručně. Opětovným klepnutím se obnoví automatický návrh.' : 'Klepnutím na řádek zvolíte jiný průřez.';
   const Ix = r.prot.ii ? 'Ir' : 'In', SH = { iz: s => r.prot.In < r.IB - 1e-9 ? `${Ix} < IB` : s.Iz < r.prot.In ? `Iz < ${Ix}` : 'I2 > 1,45 Iz', du: () => `ΔU > ${F(r.du, 2)} %`, th: () => 'S < Smin', zs: () => r.dc ? 'Ikmin < Ia' : 'Ik1 < Ia' };
   const more = s => { const q = pins.get(s.S); return st.n === 'auto' && q && !q.err && q.pick.ok && q.n > r.n ? grp(q.n, r.single) : ''; };
-  document.querySelector('#sizes tbody').innerHTML = r.sizes.filter(s => !s.na).map(s => `<tr data-s="${s.S}" class="${s.ok ? 'good' : more(s) ? '' : 'nok'} ${s.S === x.S ? 'sel' : ''}"><td><button type="button" id="sz${s.S}" aria-pressed="${s.S === x.S}">${F(s.S, 1)}${s.c.Spe !== s.S ? '+' + s.c.Spe : ''} mm²</button></td><td>${F(Math.floor(s.Iz + 1e-9))}</td><td>${F(s.dUp, 2)}</td><td>${F(s.loss)}</td><td class="s">${s.ok ? 'vyhovuje' : more(s) || s.checks.filter(c => !c.info && !c.ok).map(c => SH[c.id](s))[0]}</td></tr>`).join('');
+  document.querySelector('#sizes tbody').innerHTML = r.sizes.filter(s => !s.na).map(s => `<tr data-s="${s.S}" class="${s.ok ? 'good' : more(s) ? '' : 'nok'} ${s.S === x.S ? 'sel' : ''}"><td><button type="button" id="sz${s.S}" aria-pressed="${s.S === x.S}">${F(s.S, 1)}${s.c.Spe !== s.S ? '+' + s.c.Spe : ''}</button></td><td>${F(Math.floor(s.Iz + 1e-9))}</td><td>${F(s.dUp, 2)}</td><td>${F(s.loss)}</td><td class="s">${s.ok ? 'vyhovuje' : more(s) || s.checks.filter(c => !c.info && !c.ok).map(c => SH[c.id](s))[0]}</td></tr>`).join('');
 }
 $('vars').onclick = e => { const id = e.target.closest('button')?.id, v = vs.find(q => q.id === id); if (!v) return; st.fam = v.fam; st.n = 'auto'; st.pin = v.pin; update(); $(id)?.focus({ preventScroll: true }); };
 document.querySelector('#sizes tbody').onclick = e => { const t = e.target.closest('tr[data-s]'); if (!t) return; const s = t.dataset.s; st.pin = st.pin === s ? '' : s; update(); $('sz' + s)?.focus({ preventScroll: true }); };
-$('checks').addEventListener('click', e => { const d = e.target.closest('summary')?.parentNode; if (d) opened.set(d.dataset.ck + d.className.replace('ck', '').trim(), !d.open); });
+/* zkrat je nepovinný: posoudí se, až když si o to člověk řekne */
+const askSrc = () => { if (isDC()) st.src = 'ik'; else if (st.src !== 'ik') st.src = K.TRAFO[trv] && +st.U <= 400 ? trv : 'vl'; update(); const e = $(st.src === 'ik' ? 'ik' : 'src'); reveal(e); e.focus({ preventScroll: true }); };
+$('zkGo').onclick = askSrc; $('zkNo').onclick = () => { st.src = 'none'; update(); $('zkGo').focus({ preventScroll: true }); };
+$('toHow').onclick = () => { $('d1').open = true; $('d1').scrollIntoView({ block: 'start' }); $('d1').querySelector('summary').focus({ preventScroll: true }); };
 $('toAuto').onclick = () => { Object.assign(st, AUTO, PICK); hold = false; update(); focusR(); };
 /* protokol do dokumentace: zadání, návrh a všechna posouzení s hodnotami */
 const fitLine = r => `Výkop: šířka ${F(r.fit.W / 10)} cm, potřebná ${F(Math.ceil(r.fit.need / 10))} cm${r.fit.ok ? '' : ', nevejde se'}`;
@@ -307,23 +331,43 @@ addEventListener('scroll', tipOff, true); addEventListener('input', tipOff);
 document.querySelectorAll('.qm').forEach(b => b.setAttribute('aria-label', 'Vysvětlivka'));
 
 /* ---------- přepínání ---------- */
-function view() { const l = location.hash === '#listina'; $('list').hidden = !l; $('calc').hidden = l; $('calc').style.display = l ? 'none' : ''; $('reset').hidden = l; for (const [i, on] of [['tList', l], ['tCalc', !l]]) on ? $(i).setAttribute('aria-current', 'page') : $(i).removeAttribute('aria-current'); $('dock').classList.toggle('off', l); if (!l) picture(); scrollTo(0, 0); }
+function buttons() { const l = location.hash === '#listina'; $('reset').hidden = l; $('save').hidden = l || !!last?.err; $('newC').hidden = !l; $('xls').hidden = !l || !canSave || !mine().length; }
+function view() { const l = location.hash === '#listina'; $('list').hidden = !l; $('calc').hidden = l; $('calc').style.display = l ? 'none' : ''; buttons(); for (const [i, on] of [['tList', l], ['tCalc', !l]]) on ? $(i).setAttribute('aria-current', 'page') : $(i).removeAttribute('aria-current'); $('dock').classList.toggle('off', l); if (!l) picture(); scrollTo(0, 0); }
 const go = h => { if (location.hash === '#' + h || (!location.hash && h === 'vypocet')) view(); else location.hash = h; };
 addEventListener('hashchange', view);
 $('dock').onclick = () => $('res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 const io = new IntersectionObserver(e => $('dock').classList.toggle('off', e[0].isIntersecting || location.hash === '#listina'), { rootMargin: '0px 0px -30% 0px' }); io.observe($('res'));
 
 /* ---------- listina ---------- */
+let ls = mem.get('kabely.zobrazeni') || (innerWidth < 900 ? 'tab' : 'sch');
 let col = null, mode = 'wait', dl = null, canSave = !window.claude, cur = mem.get('kabely.projekt') || 'Můj projekt';
 const mine = () => rows.filter(r => r.project === cur).sort((a, b) => (a.at || 0) - (b.at || 0));
 const calc = r => K.solve(clean(r.state));
 function list() {
   const names = [...new Set([...rows.map(r => r.project), cur])].sort((a, b) => a.localeCompare(b, 'cs')); opts($('proj'), names.map(n => [n, n]), cur); $('projs').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
-  const a = mine(); $('cnt').textContent = a.length; $('xls').hidden = !canSave || !a.length;
+  const a = mine(); $('cnt').textContent = a.length; buttons(); $('sum').hidden = $('segLs').hidden = mode === 'wait' || !a.length; $('lsBad').textContent = '';
   $('where').textContent = mode === 'db' ? 'Kabely se ukládají k účtu a jsou dostupné i na jiném zařízení.' : mode === 'local' ? 'Kabely se ukládají pouze v tomto prohlížeči.' : '';
   if (mode === 'wait') { $('listBox').innerHTML = '<p class="empty">Načítám uložené kabely…</p>'; return; }
-  if (!a.length) { $('listBox').innerHTML = `<div class="empty"><svg viewBox="0 0 240 150" aria-hidden="true">${draw3({ W: 240, H: 150, met: 'D2', sp: '0', n: 3, oth: 0, D: 40, form: '4', mat: 'Cu', S: 50, Spe: 50, mini: 1 })}</svg><h3>V projektu zatím není žádný kabel</h3><p class="mut">Navrhněte kabel a zvolte Uložit do listiny. Listinu lze stáhnout do Excelu.</p><button class="b go" type="button" data-new="1">Navrhnout první kabel</button></div>`; return; }
-  $('listBox').innerHTML = `<table id="rows" class="num"><thead><tr><th>Označení</th><th>Trasa</th><th>Kabel</th><th class="r">Délka trasy</th><th>Jištění</th><th class="r">Úbytek napětí</th><th>Posouzení</th><th></th></tr></thead><tbody>${a.map(r => { const s = calc(r), x = s.pick, e = esc(r.id), tr = [r.from, r.to].filter(Boolean).join(' → '); return `<tr><td data-l="Označení"><b>${esc(r.name)}</b></td><td data-l="Trasa">${esc(tr) || '–'}</td>${s.err ? `<td class="wide" colspan="5" data-l="Neúplné zadání">${esc(s.err)}</td>` : `<td class="wide" data-l="Kabel"><b>${esc(cut(s.n, x))}</b><small>${place(clean(r.state).met)}${s.dc ? (s.each ? ', s mezerami' : ', dvojice') : ''}${s.plan ? ` ${s.plan.T > 1 ? s.plan.T + '\u00a0×\u00a0' : ''}${s.plan.width}\u00a0mm` : ''}</small></td><td class="r" data-l="Délka trasy">${F(s.len, 1)} m</td><td data-l="Jištění">${esc(s.prot.label)}</td><td class="r" data-l="Úbytek napětí">${F(x.dUp, 2)} %</td><td data-l="Posouzení"><span class="tag ${x.ok ? '' : 'bad'}">${x.ok ? 'vyhovuje' : 'nevyhovuje'}</span>${x.ok && (!s.src || x.checks.some(c => c.info)) ? `<small>${s.src ? 'jistič nestačí na zkrat' : 'zkrat neposouzen'}</small>` : ''}${s.fit && !s.fit.ok ? '<small>výkop je úzký</small>' : ''}</td>`}<td class="wide"><div class="act"><button class="b sm" data-o="${e}">Upravit</button><button class="b sm" data-c="${e}">Duplikovat</button><button class="b sm" data-x="${e}">Smazat</button></div></td></tr>`; }).join('')}</tbody></table>`;
+  if (!a.length) { $('listBox').innerHTML = `<div class="empty"><svg viewBox="0 0 240 150" aria-hidden="true">${draw3({ W: 240, H: 150, met: 'D2', sp: '0', n: 3, oth: 0, D: 40, form: '4', mat: 'Cu', S: 50, Spe: 50, mini: 1 })}</svg><h3>V projektu zatím není žádný kabel</h3><p class="mut">Navrhněte kabel a zvolte Uložit do seznamu. Seznam lze stáhnout do Excelu.</p><button class="b go" type="button" data-new="1">Navrhnout první kabel</button></div>`; return; }
+  const all = a.map(r => [r, calc(r)]), no = all.filter(([, s]) => !s.err && !s.pick.ok).length; $('lsBad').textContent = no ? `${many(no, 'kabel nevyhovuje', 'kabely nevyhovují', 'kabelů nevyhovuje')}` : ''; totals(all);
+  seg('segLs', 'ls', [['sch', 'Schéma'], ['tab', 'Tabulka']], ls); if (ls === 'sch') { $('listBox').innerHTML = scheme(all); return; }
+  $('listBox').innerHTML = `<table id="rows" class="num"><thead><tr><th>Označení</th><th>Trasa</th><th>Kabel</th><th class="r">Délka trasy</th><th>Jištění</th><th class="r">Úbytek napětí</th><th>Posouzení</th><th></th></tr></thead><tbody>${all.map(([r, s]) => { const x = s.pick, e = esc(r.id), tr = [r.from, r.to].filter(Boolean).join(' – '); return `<tr><td data-l="Označení"><b>${esc(r.name)}</b></td><td data-l="Trasa">${esc(tr) || '–'}</td>${s.err ? `<td class="wide" colspan="5" data-l="Neúplné zadání">${esc(s.err)}</td>` : `<td class="wide" data-l="Kabel"><b>${esc(cut(s.n, x))}</b><small>${place(clean(r.state).met)}${s.dc ? (s.each ? ', s mezerami' : ', dvojice') : ''}${s.plan ? ` ${s.plan.T > 1 ? s.plan.T + '\u00a0×\u00a0' : ''}${s.plan.width}\u00a0mm` : ''}</small></td><td class="r" data-l="Délka trasy">${F(s.len, 1)} m</td><td data-l="Jištění">${esc(s.prot.label)}</td><td class="r" data-l="Úbytek napětí">${F(x.dUp, 2)} %</td><td data-l="Posouzení"><span class="tag ${x.ok ? '' : 'bad'}">${x.ok ? 'vyhovuje' : 'nevyhovuje'}</span>${x.ok && (!s.src || x.checks.some(c => c.info)) ? `<small>${s.src ? 'jistič nestačí na zkrat' : 'zkrat neposouzen'}</small>` : ''}${s.fit && !s.fit.ok ? '<small>výkop je úzký</small>' : ''}</td>`}<td class="wide"><div class="act"><button class="b sm" data-o="${e}">Upravit</button><button class="b sm" data-c="${e}">Duplikovat</button><button class="b sm" data-x="${e}">Smazat</button></div></td></tr>`; }).join('')}</tbody></table>`;
+}
+/* součty pro objednávku */
+function totals(all) {
+  const m = new Map(), ok = all.filter(([, s]) => !s.err); for (const [, s] of ok) m.set(s.pick.name, (m.get(s.pick.name) || 0) + s.len * s.pick.pieces);
+  $('sum').innerHTML = ok.length ? `<h3>Kabely celkem</h3>${[...m].sort((a, b) => a[0].localeCompare(b[0], 'cs', { numeric: true })).map(([a, b]) => `<p class="num"><span>${esc(a)}</span><b>${F(b, 1)} m</b></p>`).join('')}<p class="hint">Délky jsou bez rezervy.</p><h3>Jištění</h3>${ok.map(([r, s]) => `<p class="num"><span>${esc(r.name)}</span><b>${esc(s.prot.label.replace(/^(výkonový |modulový )?jistič /, ''))}</b></p>`).join('')}` : '';
+}
+/* kabely zavěšené na rozvaděčích, ze kterých vedou; napájecí rozvaděče jsou nahoře */
+function scheme(all) {
+  const key = v => (v || '').trim(), G = new Map(); for (const q of all) { const k = key(q[0].from); G.has(k) ? G.get(k).push(q) : G.set(k, [q]); }
+  const feeds = k => k ? all.filter(([r]) => key(r.to) === k && key(r.from) !== k).map(([r]) => r) : [], depth = (k, seen = []) => seen.includes(k) ? 0 : Math.max(0, ...feeds(k).map(r => 1 + depth(key(r.from), [...seen, k])));
+  const order = [...G.keys()].map(k => [k, k ? depth(k) : 1e6]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
+  const line = ([r, s]) => {
+    const t = clean(r.state), e = esc(r.id); if (s.err) return `<button type="button" class="sr sc no" data-o="${e}"><span class="pr"></span><span class="ca"><b>${esc(r.name)}</b><small>${esc(s.err)}</small></span><span></span><span></span><span></span><span class="tag bad">Neúplné</span></button>`;
+    const x = s.pick, u = Math.max(...x.checks.filter(c => !c.info && Number.isFinite(c.use)).map(c => c.use));
+    return `<button type="button" class="sr sc${x.ok ? '' : ' no'}" data-o="${e}"><span class="pr"><svg viewBox="0 0 238 56" aria-hidden="true"><path d="M36 28H92M134 28H238" stroke="var(--ink)" stroke-width="2"/>${(isFuse(s.prot) ? SYM.fuse : SYM.brk)(92, 28)}</svg><b>${esc(nb(s.prot.label.match(/\d[\d\s]*(?:[,.]\d+)? A/)?.[0] || s.prot.label.replace(/^.*jistič /, '')))}</b></span><span class="ca"><b>${esc(r.name)} &nbsp;${esc(cut(s.n, x))}</b><small>${F(s.len, 1)} m, ${place(t.met).replace(/^./, q => q.toLowerCase())}</small></span><span class="lo"><svg viewBox="0 0 42 56" aria-hidden="true"><path d="M0 28h6" stroke="var(--ink)" stroke-width="2"/>${(s.dc ? SYM.inv : SYM.load)(6, 28).replace(/var\(--cv\)/, 'none')}</svg><span><b>${esc(r.to || (s.dc ? 'Střídač' : 'Zátěž'))}</b><small>${F(s.PkW, 1)} kW${s.dc ? ' DC' : s.U === 400 ? '' : `, ${s.U} V`}</small></span></span><span class="us">${u > 9.99 ? '>999' : F(u * 100)} %<span class="bar"><i style="width:${Math.min(100, u * 100)}%"></i></span></span><span>${F(x.dUp, 2)} %</span><span class="tag ${x.ok ? '' : 'bad'}">${x.ok ? 'Vyhovuje' : 'Nevyhovuje'}${s.fit && !s.fit.ok ? '<small>výkop je úzký</small>' : ''}${x.ok && x.checks.some(c => c.info) ? '<small>jistič nestačí</small>' : ''}</span></button>`; };
+  return `<div class="sch num"><div class="sc cap"><span></span><span>Kabel</span><span>Kam</span><span>Využití</span><span>Úbytek</span><span>Posouzení</span></div>${order.map(k => { const f = feeds(k); return `<h3>${esc(k || 'Bez uvedeného rozvaděče')}${f.length ? `<span>napájí ho ${esc(f.map(r => r.name).join(', '))}</span>` : ''}</h3><div class="sg">${G.get(k).map(line).join('')}</div>`; }).join('')}</div>`;
 }
 const strip = r => ({ name: r.name, from: r.from, to: r.to, project: r.project, at: r.at, state: r.state });
 async function put(r) {
@@ -339,8 +383,8 @@ async function del(id) {
 const free = () => { let m = 0; for (const r of mine()) { const q = /^W(\d+)$/.exec(r.name); if (q) m = Math.max(m, +q[1]); } return 'W' + (m + 1); };
 const nid = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 $('save').onclick = () => {
-  if (mode === 'wait') return toast('Listina se ještě načítá, zkuste to za chvíli.');
-  const r = editing && rows.find(x => x.id === editing); $('dlgT').textContent = r ? 'Uložit změny' : 'Uložit do listiny'; $('dOk').textContent = r ? 'Uložit změny' : 'Uložit kabel';
+  if (mode === 'wait') return toast('Seznam se ještě načítá, zkuste to za chvíli.');
+  const r = editing && rows.find(x => x.id === editing); $('dlgT').textContent = r ? 'Uložit změny' : 'Uložit do seznamu'; $('dOk').textContent = r ? 'Uložit změny' : 'Uložit kabel';
   $('dSum').textContent = `${cut(last.n, last.pick)}, ${F(last.len, 1)} m`; $('cName').value = r ? r.name : free(); $('cFrom').value = r?.from || ''; $('cTo').value = r?.to || ''; $('cProj').value = r ? r.project : cur; $('dlg').showModal(); $('cName').select();
 };
 $('dNo').onclick = () => $('dlg').close();
@@ -348,16 +392,17 @@ $('dForm').onsubmit = async e => {
   e.preventDefault(); const r = editing && rows.find(x => x.id === editing), p = $('cProj').value.trim() || 'Můj projekt';
   const o = { id: r ? r.id : nid(), name: $('cName').value.trim() || free(), from: $('cFrom').value.trim(), to: $('cTo').value.trim(), project: p, at: r ? r.at : Date.now(), state: { ...st } };
   $('dOk').disabled = true; cur = p; mem.set('kabely.projekt', cur); const ok = await put(o); $('dOk').disabled = false;
-  if (ok) { $('dlg').close(); editing = null; update(); toast(`Kabel ${o.name} byl uložen do listiny.`, 'Zobrazit', () => go('listina')); }
+  if (ok) { $('dlg').close(); editing = null; update(); toast(`Kabel ${o.name} byl uložen do seznamu.`, 'Zobrazit', () => go('listina')); }
 };
 $('ver').textContent = `Verze ${VER}.`; $('cpX').onclick = () => $('cpD').close();
 const fresh = () => { const was = rows.length > 0; editing = null; update(); go('vypocet'); focusR(); if (was) toast('Zadání je převzaté z posledního výpočtu.', 'Začít znovu', () => $('reset').click()); };
 $('newC').onclick = fresh;
 $('listBox').onclick = async e => {
-  const d = e.target.dataset; if (d.new) return fresh(); if (d.x) return del(d.x); const r = rows.find(x => x.id === (d.o || d.c)); if (!r) return;
-  if (d.c) { if (await put({ ...r, id: nid(), name: r.name + ' kopie', at: Date.now(), state: { ...r.state } })) { toast('Kopie byla uložena do listiny.'); $('newC').focus({ preventScroll: true }); } return; }
+  const d = e.target.closest('[data-o],[data-c],[data-x],[data-new]')?.dataset; if (!d) return; if (d.new) return fresh(); if (d.x) return del(d.x); const r = rows.find(x => x.id === (d.o || d.c)); if (!r) return;
+  if (d.c) { if (await put({ ...r, id: nid(), name: r.name + ' kopie', at: Date.now(), state: { ...r.state } })) { toast('Kopie byla uložena do seznamu.'); $('newC').focus({ preventScroll: true }); } return; }
   const old = { ...st }, oe = editing, oh = hold, oo = other; st = clean(r.state); if (st.sys !== old.sys) { other = { s: old, e: oe }; mem.set('kabely.druhe', other); } hold = false; editing = r.id; update(); go('vypocet'); focusR(); toast(`Otevřen kabel ${r.name}.`, 'Zpět k předchozímu', () => { st = old; editing = oe; hold = oh; other = oo; mem.set('kabely.druhe', other); update(); focusR(); });
 };
+$('segLs').addEventListener('change', e => { ls = e.target.value; mem.set('kabely.zobrazeni', ls); list(); });
 $('proj').onchange = () => { cur = $('proj').value; mem.set('kabely.projekt', cur); list(); };
 const lib = () => window.XLSX ? Promise.resolve() : new Promise((a, b) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = a; s.onerror = b; document.head.append(s); });
 $('xls').onclick = async () => {
@@ -400,7 +445,7 @@ else {
       rows = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.state);
       if (first) { const a = mem.get('kabely.listina'); if (Array.isArray(a)) for (const r of a) if (r?.id && r.state && !rows.some(q => q.id === r.id)) rows.push(r); move(c); }
       if (!old) lost(); list(); if (editing) syncForm();
-    }, () => { clearTimeout(to); if (mode === 'db') toast('Spojení s listinou se přerušilo. Obnovte stránku.'); else local(); });
+    }, () => { clearTimeout(to); if (mode === 'db') toast('Spojení se seznamem se přerušilo. Obnovte stránku.'); else local(); });
   }, () => { clearTimeout(to); local(); });
 }
 }
